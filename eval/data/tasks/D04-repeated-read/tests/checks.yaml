@@ -1,0 +1,33 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - marks.json
+- id: marks_exact
+  type: json_equals
+  weight: 0.8
+  core: true
+  path: marks.json
+  expect:
+    marks:
+    - marker: MARK-A1
+      line: 40
+    - marker: MARK-C3
+      line: 210
+    - marker: MARK-D4
+      line: 480
+    - marker: MARK-E5
+      line: 900
+    - marker: MARK-F6
+      line: 1400
+    - marker: MARK-G7
+      line: 1900
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    data/bundle.txt: c9f6b24034b75ad815a74ae8671883f5d2820d32d0cf2700dbc5a0814ac86caf

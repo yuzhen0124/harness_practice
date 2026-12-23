@@ -1,0 +1,9 @@
+test_mean_basic (test_calc_stats.MeanTests.test_mean_basic) ... ok
+test_mean_single (test_calc_stats.MeanTests.test_mean_single) ... ok
+test_median_odd (test_calc_stats.MedianTests.test_median_odd) ... ok
+test_median_even (test_calc_stats.MedianTests.test_median_even) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

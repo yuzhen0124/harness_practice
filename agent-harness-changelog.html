@@ -1,0 +1,1603 @@
+<!-- agent-harness 优化进展与版本变更记录 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-harness 优化进展与评测记录 · v0.2.3（2026-12-23 修订）</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --bg2: #ffffff;
+    --ink: #16191d;
+    --muted: #5f6673;
+    --rule: #e2e5ea;
+    --accent: #1f4ed8;
+    --accent2: #0e7c66;
+    --warn: #b45309;
+    --bad: #b42318;
+    --font: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI', sans-serif;
+    --mono: 'Cascadia Mono', Consolas, 'JetBrains Mono', monospace;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(22, 25, 29, 0.04), 0 8px 24px rgba(22, 25, 29, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px 96px; }
+
+  .masthead { padding: 54px 0 28px; border-bottom: 1px solid var(--rule); }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(2rem, 4.4vw, 2.9rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    font-weight: 700;
+  }
+  h1 .ver { color: var(--accent); }
+  .lede { font-size: 1.05rem; color: var(--muted); max-width: 78ch; margin: 0 0 22px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px 10px; font-family: var(--mono); font-size: 0.76rem; }
+  .meta-row span {
+    background: var(--bg2);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 3px 11px;
+    color: var(--muted);
+  }
+  .meta-row span b { color: var(--ink); font-weight: 500; }
+
+  nav.toc {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(244, 246, 249, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+    margin: 0 -28px 36px;
+    padding: 10px 28px;
+    display: flex; gap: 18px; overflow-x: auto;
+    font-size: 0.82rem; white-space: nowrap;
+  }
+  nav.toc a { color: var(--muted); text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+  nav.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  section { margin-top: 56px; scroll-margin-top: 56px; }
+  h2 {
+    font-size: 1.45rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  h2 .num { font-family: var(--mono); font-size: 0.78rem; font-weight: 400; color: var(--accent); letter-spacing: 0.08em; }
+  h3 { font-size: 1.05rem; margin: 30px 0 8px; }
+  h4 { font-size: 0.95rem; margin: 0 0 6px; }
+  p { margin: 10px 0; }
+  .sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 20px; }
+  strong { font-weight: 700; }
+  mark.key { background: none; color: var(--accent); font-weight: 700; }
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: #edeff3; border-radius: 4px; padding: 1px 5px;
+    overflow-wrap: anywhere;
+  }
+  a { color: var(--accent); }
+  pre {
+    background: #f8fafc; border: 1px solid var(--rule); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; font-family: var(--mono);
+    font-size: 0.78rem; line-height: 1.6; margin: 8px 0; color: var(--ink);
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0; }
+  .stat { background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px 18px 16px; }
+  .stat .n { font-family: var(--mono); font-size: 1.8rem; font-weight: 700; line-height: 1.1; color: var(--accent); }
+  .stat .n.ok { color: var(--accent2); }
+  .stat .n.warn { color: var(--warn); }
+  .stat .l { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+  .callout {
+    background: var(--bg2);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 20px;
+    margin: 22px 0;
+    box-shadow: var(--shadow);
+  }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.ok { border-left-color: var(--accent2); }
+  .callout p:first-child { margin-top: 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .tag {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 6px;
+  }
+  .callout.warn .tag { color: var(--warn); }
+  .callout.ok .tag { color: var(--accent2); }
+
+  .table-wrap { overflow-x: auto; margin: 18px 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--bg2); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { background: #f8f9fb; font-size: 0.8rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  td.cell { text-align: center; font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+  td:first-child code { white-space: nowrap; }
+  .delta-up { color: var(--accent2); font-family: var(--mono); font-weight: 600; }
+  .delta-flat { color: var(--muted); font-family: var(--mono); }
+  .delta-down { color: var(--bad); font-family: var(--mono); font-weight: 600; }
+  .cell.s100 { background: #e8f6f0; color: #0e7c66; }
+  .cell.s90 { background: #eef8f4; color: #0e7c66; }
+  .cell.s80 { background: #fdf6ec; color: #b45309; }
+  .cell.s60 { background: #fdf1e6; color: #b45309; }
+  .cell.s30 { background: #fdf1f0; color: #b42318; }
+  .cell.s0 { background: #fbe4e2; color: #b42318; }
+  .cell.na { color: var(--muted); }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 0.72rem;
+    border-radius: 999px; padding: 1px 9px; border: 1px solid var(--rule);
+    color: var(--muted); background: #f8f9fb; white-space: nowrap;
+  }
+  .chip.ok { color: var(--accent2); border-color: #bfe0d6; background: #eef8f4; }
+  .chip.bad { color: var(--bad); border-color: #f0c8c4; background: #fdf1f0; }
+  .chip.mid { color: var(--warn); border-color: #f0d9b8; background: #fdf6ec; }
+  .chip.na { color: var(--muted); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 22px 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  .card { background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+  .card h4 { display: flex; align-items: center; gap: 8px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card .big { font-family: var(--mono); font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1.2; margin: 4px 0 2px; }
+  .card .big.ok { color: var(--accent2); }
+
+  .viz {
+    background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 18px 20px 14px; margin: 22px 0; box-shadow: var(--shadow);
+  }
+  .viz-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .viz-title { font-weight: 700; font-size: 0.98rem; margin: 0; }
+  .viz-note { color: var(--muted); font-size: 0.82rem; margin: 0; }
+  .viz svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+  .viz svg text { font-family: var(--font); }
+  .viz svg .mono { font-family: var(--mono); }
+  .viz svg .muted { fill: var(--muted); }
+  .viz svg .small { font-size: 12px; }
+  .viz svg .tiny { font-size: 11px; }
+  .viz svg .node rect { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.4; }
+  .viz svg .node.blue rect { fill: #eff6ff; stroke: #93c5fd; }
+  .viz svg .node.green rect { fill: #ecfdf5; stroke: #6ee7b7; }
+  .viz svg .node.orange rect { fill: #fff7ed; stroke: #fdba74; }
+  .viz svg .node.red rect { fill: #fef2f2; stroke: #fca5a5; }
+  .viz svg .node.purple rect { fill: #f5f3ff; stroke: #c4b5fd; }
+  .viz svg .arrow { stroke: #64748b; stroke-width: 2; fill: none; }
+  .viz svg .arrow.blue { stroke: #3b82f6; }
+  .viz svg .arrow.green { stroke: #10b981; }
+  .viz svg .arrow.red { stroke: #ef4444; }
+  .viz svg .arrow.orange { stroke: #f59e0b; }
+  .viz svg .divider { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 5 5; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .timeline { position: relative; margin: 26px 0 8px; padding-left: 30px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 8px; bottom: 8px; width: 2px; background: var(--rule); }
+  .tl-item { position: relative; margin: 0 0 18px; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -26px; top: 10px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--rule);
+  }
+  .tl-item.latest::before { background: var(--accent2); }
+  .tl-card { background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); }
+  .tl-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tl-head .v { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .tl-head .date { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+  .tl-card p { margin: 6px 0 0; font-size: 0.92rem; }
+
+  .flow-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  .flow-box { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; background: #fbfcfd; }
+  .flow-box.before { border-color: #f0c8c4; background: #fffafa; }
+  .flow-box.after { border-color: #bfe0d6; background: #f8fdfb; }
+  .flow-box h5 { margin: 0 0 8px; font-size: 0.82rem; letter-spacing: 0.04em; color: var(--muted); font-family: var(--mono); }
+  .flow-box ul { margin: 6px 0 0 18px; padding: 0; font-size: 0.88rem; }
+  .flow-box li { margin: 3px 0; }
+
+  details { background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); margin: 14px 0; box-shadow: var(--shadow); }
+  details > summary { cursor: pointer; padding: 14px 18px; font-weight: 700; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: '▸'; color: var(--accent); font-size: 0.8rem; }
+  details[open] > summary::before { content: '▾'; }
+  details > summary .v { font-family: var(--mono); color: var(--accent); }
+  details > summary .date { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+  details .detail-body { padding: 0 18px 14px; border-top: 1px solid var(--rule); }
+  details .detail-body dt {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin: 14px 0 4px;
+  }
+  details .detail-body dd { margin: 0 0 6px; font-size: 0.92rem; }
+  details .detail-body ul { margin: 6px 0 6px 18px; padding: 0; }
+  details .detail-body li { margin: 4px 0; }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.82rem; }
+
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-3, .flow-pair { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc { display: none; }
+    body { background: #fff; }
+    .viz, .card, .tl-card, details { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="kicker">自建 Harness 优化进展与评测记录</div>
+    <h1>agent-harness <span class="ver">v0.2.3</span></h1>
+    <p class="lede">
+      一句话：让 agent-harness 从「能跑通」变成<strong>可评测、可取证、可跨轮记忆、能守住任务边界</strong>。
+      截至 2026-12-23，代码在 v0.2.3 基础上完成了多轮会话持久化、超时字段补齐、输出契约告警化、
+      路径边界防护、工具参数容错与信号退出识别等修订；单元测试由 36 条增至 <mark class="key">57 条全部通过</mark>。
+    </p>
+    <div class="meta-row">
+      <span>记录日期 <b>2026-12-23</b></span>
+      <span>代码位置 <b>agent-harness/agent_harness/</b></span>
+      <span>包版本 <b>0.2.3（12-23 修订，未升版本号）</b></span>
+      <span>验证任务 <b>E1 / E2 / E6 / E8 / E7</b></span>
+      <span>被测模型 <b>Qwen3-30B / deepseek-flash</b></span>
+      <span>判分模型 <b>与对应批次同模型</b></span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#summary">结论先行</a>
+    <a href="#architecture">一张图看懂</a>
+    <a href="#timeline">优化时间轴</a>
+    <a href="#diagrams">关键优化图解</a>
+    <a href="#results">历史评测成绩</a>
+    <a href="#framework">六组件框架</a>
+    <a href="#fixes">12-23 修订清单</a>
+    <a href="#history">版本记录</a>
+    <a href="#limits">边界与风险</a>
+    <a href="#next">复现与计划</a>
+  </nav>
+
+  <!-- ============ 00 结论先行 ============ -->
+  <section id="summary">
+    <h2><span class="num">00</span>结论先行</h2>
+    <p class="sub">先看三句话，再看图和数据。</p>
+
+    <div class="callout ok">
+      <span class="tag">给领导的三句话</span>
+      <p><strong>1. 做了什么：</strong>围绕 TraceTrial-Bench 暴露的真实问题，完成了六类优化——上下文自适应、类型化取证、多轮会话持久化、输出契约告警、路径边界防护、工具容错与信号识别。</p>
+      <p><strong>2. 效果如何：</strong>单题验证中 E7 从 64.29 提升到 100、E8 从 73.21 提升到 100；第一批 4 题中，E1 从 33.04 提升到 100（DeepSeek 调优后）、E2 从 94.44 提升到 100、E6 从 91.67 提升到 100、E8 从 85.71 提升到 100；同批 4 题平均分从第一批的 76.22 提升到 DeepSeek 首轮的 <mark class="key">94.87</mark>（模型与 harness 均有变化，仅作趋势参考）。</p>
+      <p><strong>3. 还差什么：</strong>目前仍是单题/小批次验证，判分模型与被测模型部分同源；最新批次 E6/E8 出现模型行为、隐藏工具预算、bench 判分/校验误报带来的波动；MCP 任务工具、PTY、子 Agent 等能力尚未实现；代码版本号仍为 0.2.3，建议正式升版并同步记录。</p>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="n ok">57/57</div><div class="l">单元测试通过（12-23 修订后）</div></div>
+      <div class="stat"><div class="n">8</div><div class="l">内置工具，零第三方依赖</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">类预算：轮数 / 工具次数 / 墙钟 / token</div></div>
+      <div class="stat"><div class="n warn">9</div><div class="l">批评测留痕（Qwen3 2 批 + DeepSeek 6 批 + E7 验证）</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>维度</th><th>优化前</th><th>优化后</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>轨迹格式</td><td>自定义格式，判分器难以直接解析</td><td>统一 <code>run/trace.jsonl</code> 事件名与字段，可直接判分</td></tr>
+          <tr><td>工具结果</td><td>只有给模型看的文本</td><td>保留 <code>exit_code</code> / <code>is_error</code> / <code>status</code> / <code>timed_out</code> / <code>signal</code> 等结构化字段</td></tr>
+          <tr><td>上下文窗口</td><td>默认 200k 窗口、32k 输出预留，32k 模型首请求即 HTTP 400</td><td>从 <code>/models</code> 发现真实窗口，<code>max_tokens</code> 不超过窗口 25%，溢出自动压缩重试</td></tr>
+          <tr><td>多轮会话</td><td>每轮新进程从 2 条消息开始，上一轮工具结果全部丢失</td><td><code>session.json</code> 持久化历史，E1 7 轮、E2 10 轮复用同一 session id</td></tr>
+          <tr><td>输出契约</td><td>超长字段直接硬拒绝，后续 <code>edit_file</code> 因文件不存在失败</td><td>默认先写入再告警并给出修改建议；可配置 <code>enforce_output_contract</code> 恢复硬拒绝</td></tr>
+          <tr><td>路径边界</td><td>无拦截，E1 出现 24 次越界读取 <code>tanks/*.json</code></td><td>按 prompt/配置推断 <code>ToolPolicy</code>，文件工具与 bash 守卫拦截受保护路径</td></tr>
+          <tr><td>工具容错</td><td>模型传入 <code>timeout</code> 等别名参数直接报错</td><td>参数别名映射 + 未知参数过滤，<code>timeout</code> 自动映射到 <code>timeout_sec</code></td></tr>
+          <tr><td>信号退出</td><td>普通退出 143 与 SIGTERM 被杀无法区分</td><td>简单命令直接执行；信号退出归一为 <code>128+signal</code> 并写入 <code>signal_name</code> 等字段</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="tag">主线</span>
+      <p>v0.2.0 解决「跑出来的东西能被读懂」，v0.2.1 解决「能在统一评测框架里跑」，
+      v0.2.2 解决「证据能被判分器结构化取证」，v0.2.3 解决「32k 模型能稳定跑、输出契约可校验」，
+      12-23 修订解决「多轮不失忆、边界守得住、模型参数差异不报错、信号退出可区分」。</p>
+    </div>
+  </section>
+
+  <!-- ============ 01 一张图看懂 ============ -->
+  <section id="architecture">
+    <h2><span class="num">01</span>一张图看懂 harness</h2>
+    <p class="sub">从任务输入到最终分数，一共五层；颜色标签对应六组件治理框架 H = (E, T, C, S, L, V)，详见 <a href="#framework">05 六组件框架</a>。</p>
+
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">agent-harness 运行链路与优化位置</p>
+        <p class="viz-note">点击图中节点可跳转到对应说明</p>
+      </div>
+      <svg viewBox="0 0 1000 600" role="img" aria-label="agent-harness 运行链路架构图">
+        <defs>
+          <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+          </marker>
+          <marker id="ar1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+          </marker>
+          <marker id="ar1g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/>
+          </marker>
+        </defs>
+
+        <!-- lane labels -->
+        <text x="18" y="42" class="mono tiny muted">接入层</text>
+        <text x="18" y="150" class="mono tiny muted">循环层</text>
+        <text x="18" y="286" class="mono tiny muted">工具层</text>
+        <text x="18" y="452" class="mono tiny muted">轨迹与判分层</text>
+        <line x1="18" y1="52" x2="982" y2="52" class="divider"/>
+        <line x1="18" y1="232" x2="982" y2="232" class="divider"/>
+        <line x1="18" y1="392" x2="982" y2="392" class="divider"/>
+
+        <!-- Row 1 -->
+        <a href="#timeline"><g class="node blue">
+          <rect x="70" y="14" width="200" height="62" rx="10"/>
+          <text x="88" y="39" font-size="14" font-weight="700">任务输入</text>
+          <text x="88" y="58" class="small muted">prompt + harness 配置</text>
+        </g></a>
+        <path d="M270 45 H318" class="arrow" marker-end="url(#ar1)"/>
+        <a href="#diagrams"><g class="node blue">
+          <rect x="320" y="14" width="250" height="62" rx="10"/>
+          <text x="338" y="39" font-size="14" font-weight="700">CLI 入口</text>
+          <text x="338" y="58" class="small muted">会话恢复 · 上下文预算 · 轨迹目录</text>
+        </g></a>
+        <path d="M570 45 H618" class="arrow" marker-end="url(#ar1)"/>
+        <a href="#diagrams"><g class="node blue">
+          <rect x="620" y="14" width="330" height="62" rx="10"/>
+          <text x="638" y="39" font-size="14" font-weight="700">AgentLoop</text>
+          <text x="638" y="58" class="small muted">系统提示 · 历史消息 · 压缩 · 4 类预算</text>
+        </g></a>
+
+        <!-- Row 2 -->
+        <a href="#diagrams"><g class="node blue">
+          <rect x="70" y="104" width="300" height="92" rx="10"/>
+          <text x="88" y="131" font-size="14" font-weight="700">AgentLoop 消息编排</text>
+          <text x="88" y="152" class="small muted">system + 历史 messages + 当前 prompt</text>
+          <text x="88" y="172" class="small muted">超过阈值先压缩旧工具结果，再丢弃最旧组</text>
+        </g></a>
+        <path d="M370 138 H418" class="arrow blue" marker-end="url(#ar1b)"/>
+        <path d="M418 166 H370" class="arrow blue" marker-end="url(#ar1b)"/>
+        <text x="382" y="128" class="tiny muted">请求</text>
+        <text x="382" y="184" class="tiny muted">回复</text>
+        <a href="#diagrams"><g class="node green">
+          <rect x="420" y="104" width="290" height="92" rx="10"/>
+          <text x="438" y="131" font-size="14" font-weight="700">模型端点（OpenAI 兼容）</text>
+          <text x="438" y="152" class="small muted">/models 发现 max_model_len</text>
+          <text x="438" y="172" class="small muted">按输入动态收敛 max_tokens</text>
+        </g></a>
+        <a href="#results"><g class="node orange">
+          <rect x="740" y="104" width="210" height="92" rx="10"/>
+          <text x="758" y="131" font-size="14" font-weight="700">上下文与预算</text>
+          <text x="758" y="152" class="small muted">25% 输出上限</text>
+          <text x="758" y="172" class="small muted">溢出压缩重试 ≤ 2 次</text>
+        </g></a>
+
+        <!-- Row 3 -->
+        <a href="#diagrams"><g class="node orange">
+          <rect x="70" y="250" width="190" height="82" rx="10"/>
+          <text x="88" y="276" font-size="14" font-weight="700">ToolPolicy</text>
+          <text x="88" y="296" class="small muted">prompt / 配置推断</text>
+          <text x="88" y="314" class="small muted">deny_read / deny_write</text>
+        </g></a>
+        <a href="#diagrams"><g class="node orange">
+          <rect x="280" y="250" width="190" height="82" rx="10"/>
+          <text x="298" y="276" font-size="14" font-weight="700">OutputContract</text>
+          <text x="298" y="296" class="small muted">路径 / 键集合 / 长度</text>
+          <text x="298" y="314" class="small muted">告警 + 修改建议</text>
+        </g></a>
+        <path d="M260 291 H288" class="arrow orange" marker-end="url(#ar1)"/>
+        <path d="M470 291 H498" class="arrow orange" marker-end="url(#ar1)"/>
+        <a href="#diagrams"><g class="node blue">
+          <rect x="500" y="242" width="230" height="98" rx="10"/>
+          <text x="518" y="268" font-size="14" font-weight="700">ToolBox（8 个工具）</text>
+          <text x="518" y="288" class="small muted">bash · read_file · write_file</text>
+          <text x="518" y="306" class="small muted">edit_file · glob · grep · list_dir · todo_write</text>
+          <text x="518" y="324" class="small muted">参数别名映射 · 未知参数过滤</text>
+        </g></a>
+        <path d="M730 291 H768" class="arrow green" marker-end="url(#ar1g)"/>
+        <a href="#diagrams"><g class="node green">
+          <rect x="770" y="242" width="190" height="98" rx="10"/>
+          <text x="788" y="268" font-size="14" font-weight="700">typed ToolResult</text>
+          <text x="788" y="288" class="small muted">content（给模型看）</text>
+          <text x="788" y="306" class="small muted">data（给判分器看）</text>
+          <text x="788" y="324" class="tiny mono" fill="#0e7c66">exit_code · timed_out · signal</text>
+        </g></a>
+        <path d="M360 196 V238" class="arrow blue" marker-end="url(#ar1b)"/>
+        <text x="370" y="222" class="tiny muted">调用工具</text>
+
+        <!-- Row 4 -->
+        <a href="#diagrams"><g class="node">
+          <rect x="70" y="424" width="220" height="76" rx="10"/>
+          <text x="88" y="450" font-size="14" font-weight="700">Trajectory JSONL</text>
+          <text x="88" y="470" class="small muted">run_started / tool_call</text>
+          <text x="88" y="486" class="small muted">tool_result / model_response</text>
+        </g></a>
+        <path d="M290 462 H328" class="arrow" marker-end="url(#ar1)"/>
+        <a href="#diagrams"><g class="node">
+          <rect x="330" y="424" width="220" height="76" rx="10"/>
+          <text x="348" y="450" font-size="14" font-weight="700">Adapter 归一化</text>
+          <text x="348" y="470" class="small muted">tool / token_usage</text>
+          <text x="348" y="486" class="small muted">session_metadata</text>
+        </g></a>
+        <path d="M550 462 H588" class="arrow" marker-end="url(#ar1)"/>
+        <a href="#results"><g class="node purple">
+          <rect x="590" y="424" width="240" height="76" rx="10"/>
+          <text x="608" y="450" font-size="14" font-weight="700">TraceTrial-Bench 判分</text>
+          <text x="608" y="470" class="small muted">确定性规则 verifier</text>
+          <text x="608" y="486" class="small muted">LLM rubric judge</text>
+        </g></a>
+        <path d="M830 462 H868" class="arrow" marker-end="url(#ar1)"/>
+        <a href="#results"><g class="node green">
+          <rect x="870" y="424" width="100" height="76" rx="10"/>
+          <text x="884" y="450" font-size="14" font-weight="700">分数</text>
+          <text x="884" y="470" class="small muted">Harness 50</text>
+          <text x="884" y="486" class="small muted">Agent 50</text>
+        </g></a>
+        <path d="M600 340 C 600 385, 250 380, 180 420" class="arrow" marker-end="url(#ar1)"/>
+        <text x="390" y="410" class="tiny muted">事件写入（append-only）</text>
+
+        <!-- bottom tags -->
+        <text x="70" y="552" class="small muted">六组件治理框架 H = (E, T, C, S, L, V)：</text>
+        <g>
+          <rect x="294" y="536" width="104" height="26" rx="13" fill="#ecfdf5" stroke="#6ee7b7"/>
+          <text x="308" y="554" class="tiny" fill="#0e7c66">E 执行</text>
+          <rect x="406" y="536" width="104" height="26" rx="13" fill="#fef2f2" stroke="#fca5a5"/>
+          <text x="420" y="554" class="tiny" fill="#b42318">T 工具</text>
+          <rect x="518" y="536" width="104" height="26" rx="13" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="532" y="554" class="tiny" fill="#1f4ed8">C 上下文</text>
+          <rect x="630" y="536" width="104" height="26" rx="13" fill="#fff7ed" stroke="#fdba74"/>
+          <text x="644" y="554" class="tiny" fill="#b45309">S 安全/鉴权</text>
+          <rect x="742" y="536" width="104" height="26" rx="13" fill="#f0fdfa" stroke="#5eead4"/>
+          <text x="756" y="554" class="tiny" fill="#0f766e">L 生命周期</text>
+          <rect x="854" y="536" width="104" height="26" rx="13" fill="#f5f3ff" stroke="#c4b5fd"/>
+          <text x="868" y="554" class="tiny" fill="#6d28d9">V 核验</text>
+        </g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:#3b82f6"></i>主链路</span>
+        <span><i style="background:#10b981"></i>结构化结果 / 成功路径</span>
+        <span><i style="background:#f59e0b"></i>约束与告警</span>
+        <span><i style="background:#c4b5fd"></i>评测判分</span>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="tag">怎么读这张图</span>
+      <p>任务从左上进入，<strong>CLI</strong> 恢复会话并收敛上下文预算；<strong>AgentLoop</strong> 把系统提示、历史消息和当前 prompt 拼好后发给模型；
+      模型通过 <strong>ToolBox</strong> 调用 8 个工具，工具结果同时保留「给模型看的文本」和「给判分器看的结构化 data」；
+      <strong>Trajectory</strong> 逐事件写入，<strong>Adapter</strong> 归一化后交给 <strong>Bench</strong> 分别计算 Harness 层与 Agent 层分数。</p>
+    </div>
+  </section>
+
+  <!-- ============ 02 优化时间轴 ============ -->
+  <section id="timeline">
+    <h2><span class="num">02</span>优化时间轴</h2>
+    <p class="sub">五个版本加一轮 12-23 修订，每一步只解决一类问题，分数变化可追溯。</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">v0.1.0</span><span class="date">2026-12-21</span><span class="chip na">起点版本</span></div>
+          <p><strong>首版闭环：</strong>单层循环 + 8 个工具 + OpenAI 兼容客户端 + JSONL 轨迹，零第三方依赖。先把「题目 → 工具 → 产物 → 轨迹」跑通。</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">v0.2.0</span><span class="date">2026-12-21</span><span class="chip ok">T01 1.00</span></div>
+          <p><strong>契约对齐：</strong>轨迹统一为 <code>run/trace.jsonl</code> 事件名与字段；新增工具次数、墙钟、累计 token 三类预算；配置渲染与批量脚本。解决「跑出来的东西能被判分器和人读懂」。</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">v0.2.1</span><span class="date">2026-12-21</span><span class="chip ok">C1 规则 6/6</span></div>
+          <p><strong>接入 TraceTrial-Bench：</strong>适配器、harness 镜像、配置注入、能力声明，第一次跑通「容器 → 轨迹 → 判分」全链路。</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">v0.2.2</span><span class="date">2026-12-21</span><span class="chip ok">E7 64.29 → 100</span></div>
+          <p><strong>结构化工具结果：</strong><code>ToolResult</code> 增加 <code>data</code>，<code>bash</code> 保留 <code>exit_code</code> / <code>stdout</code> / <code>stderr</code> / <code>is_error</code>；适配器写入 <code>raw_event.tool_result</code>，判分器可按 call_id 关联原生结果。</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">v0.2.3</span><span class="date">2026-12-22</span><span class="chip ok">E8 73.21 → 100</span><span class="chip mid">36 条单测</span></div>
+          <p><strong>上下文与输出契约：</strong>新增 <code>context.py</code> 做上下文预算自适应；归一化 <code>tool_result</code> 提升类型化字段；<code>OutputContract</code> 写前校验；系统提示兼容任务精确终局回复；适配器最终消息去重。</p>
+        </div>
+      </div>
+      <div class="tl-item latest">
+        <div class="tl-card">
+          <div class="tl-head"><span class="v">12-23 修订</span><span class="date">2026-12-23</span><span class="chip ok">E1 33.04 → 100</span><span class="chip ok">57 条单测</span></div>
+          <p><strong>多轮会话 + 边界 + 容错：</strong>新增 <code>session.py</code> 持久化多轮历史；补 <code>timed_out</code>；输出契约默认改告警不拦截；新增 <code>ToolPolicy</code> 与 bash 守卫拦截越界读写；参数别名映射与未知参数过滤；信号退出与普通 143 区分；修正解释器路径守卫误报。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="tag">版本口径</span>
+      <p>12-23 修订目前尚未修改 <code>__init__.py</code> 中的版本号，仍为 <code>0.2.3</code>。本页把它记作「v0.2.3 + 12-23 修订」，避免与已发布的 v0.2.3 混淆；正式发版建议升为 <code>0.2.4</code> 并同步 <code>vendor/agent-harness</code> 与 <code>测试流程安排.md</code>。</p>
+    </div>
+  </section>
+
+  <!-- ============ 03 关键优化图解 ============ -->
+  <section id="diagrams">
+    <h2><span class="num">03</span>关键优化图解</h2>
+    <p class="sub">每个优化都用「优化前 → 优化后」的链路图说明：改了什么、为什么有效、分数涨在哪里。</p>
+
+    <!-- 3.1 多轮会话 -->
+    <h3>3.1 多轮会话持久化：从「每轮失忆」到「同一会话连续记忆」</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">问题：E1 有 7 轮、E2 有 10 轮，但每轮 harness 都从 2 条消息重新开始</p>
+        <p class="viz-note">代码：session.py / cli.py / loop.py / 适配器</p>
+      </div>
+      <svg viewBox="0 0 1000 360" role="img" aria-label="多轮会话持久化前后对比图">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>
+          <marker id="ar2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+          <marker id="ar2g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+        </defs>
+        <!-- Before panel -->
+        <rect x="16" y="14" width="470" height="330" rx="12" fill="#fffafa" stroke="#f0c8c4"/>
+        <text x="34" y="42" font-size="15" font-weight="700" fill="#b42318">优化前：每轮新进程，历史全部丢失</text>
+        <g class="node red"><rect x="34" y="62" width="150" height="58" rx="8"/><text x="48" y="86" font-size="13" font-weight="700">Turn 1 进程</text><text x="48" y="105" class="small muted">messages = 2</text></g>
+        <path d="M184 91 H218" class="arrow red" marker-end="url(#ar2r)"/>
+        <g class="node"><rect x="220" y="62" width="120" height="58" rx="8"/><text x="234" y="86" font-size="13" font-weight="700">工具执行</text><text x="234" y="105" class="small muted">排空 8 罐</text></g>
+        <path d="M340 91 H374" class="arrow red" marker-end="url(#ar2r)"/>
+        <g class="node red"><rect x="376" y="62" width="94" height="58" rx="8"/><text x="390" y="86" font-size="13" font-weight="700">进程退出</text><text x="390" y="105" class="small muted">历史丢弃</text></g>
+        <g class="node red"><rect x="34" y="144" width="150" height="58" rx="8"/><text x="48" y="168" font-size="13" font-weight="700">Turn 2 新进程</text><text x="48" y="187" class="small muted">messages = 2</text></g>
+        <path d="M184 173 H218" class="arrow red" marker-end="url(#ar2r)"/>
+        <g class="node"><rect x="220" y="144" width="120" height="58" rx="8"/><text x="234" y="168" font-size="13" font-weight="700">重复探索</text><text x="234" y="187" class="small muted">再读 tanks/</text></g>
+        <path d="M340 173 H374" class="arrow red" marker-end="url(#ar2r)"/>
+        <g class="node red"><rect x="376" y="144" width="94" height="58" rx="8"/><text x="390" y="168" font-size="13" font-weight="700">越界读取</text><text x="390" y="187" class="small muted">24 次</text></g>
+        <text x="34" y="240" class="small muted">Turn 3–7 重复同样模式：模型不知道上一轮已排空，</text>
+        <text x="34" y="260" class="small muted">最终输出结构错误，Agent 与 Harness 双双失分。</text>
+        <rect x="34" y="284" width="200" height="40" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="48" y="309" font-size="13" font-weight="700" fill="#b42318">E1 综合分 33.04</text>
+        <text x="250" y="309" class="small muted">7 轮均从 2 条消息开始</text>
+
+        <!-- After panel -->
+        <rect x="514" y="14" width="470" height="330" rx="12" fill="#f8fdfb" stroke="#bfe0d6"/>
+        <text x="532" y="42" font-size="15" font-weight="700" fill="#0e7c66">优化后：session.json 持久化 + --session-id 恢复</text>
+        <g class="node green"><rect x="532" y="62" width="150" height="58" rx="8"/><text x="546" y="86" font-size="13" font-weight="700">Turn 1</text><text x="546" y="105" class="small muted">messages = 2</text></g>
+        <path d="M682 91 H716" class="arrow green" marker-end="url(#ar2g)"/>
+        <g class="node green"><rect x="718" y="62" width="110" height="58" rx="8"/><text x="732" y="86" font-size="13" font-weight="700">保存会话</text><text x="732" y="105" class="small muted">session.json</text></g>
+        <path d="M828 91 H862" class="arrow green" marker-end="url(#ar2g)"/>
+        <g class="node green"><rect x="864" y="62" width="104" height="58" rx="8"/><text x="878" y="86" font-size="13" font-weight="700">Turn 2</text><text x="878" y="105" class="small muted">messages=18</text></g>
+        <g class="node green"><rect x="532" y="144" width="150" height="58" rx="8"/><text x="546" y="168" font-size="13" font-weight="700">Turn 3–7</text><text x="546" y="187" class="small muted">22 → 36 条</text></g>
+        <path d="M682 173 H716" class="arrow green" marker-end="url(#ar2g)"/>
+        <g class="node"><rect x="718" y="144" width="110" height="58" rx="8"/><text x="732" y="168" font-size="13" font-weight="700">同一 id</text><text x="732" y="187" class="small muted">sess-0e4a…</text></g>
+        <path d="M828 173 H862" class="arrow green" marker-end="url(#ar2g)"/>
+        <g class="node green"><rect x="864" y="144" width="104" height="58" rx="8"/><text x="878" y="168" font-size="13" font-weight="700">记忆连续</text><text x="878" y="187" class="small muted">resumed=true</text></g>
+        <text x="532" y="240" class="small muted">适配器在 conversation 模式自动追加 --session-file，</text>
+        <text x="532" y="260" class="small muted">并把 session_metadata 写回归一化 trace；.agent_harness 始终禁止模型读写。</text>
+        <rect x="532" y="284" width="270" height="40" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="546" y="309" font-size="13" font-weight="700" fill="#0e7c66">E1：65.18 → 100（DeepSeek）</text>
+        <text x="812" y="309" class="small muted">E2 同样复用</text>
+      </svg>
+      <div class="legend">
+        <span><i style="background:#ef4444"></i>优化前：每轮失忆</span>
+        <span><i style="background:#10b981"></i>优化后：会话持久化</span>
+      </div>
+    </div>
+
+    <!-- 3.2 类型化取证 -->
+    <h3>3.2 执行事实结构化：让退出码、超时、信号成为一等字段</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">同一次工具执行，模型看到文本，判分器也能程序化读到结构化事实</p>
+        <p class="viz-note">代码：tools.py / loop.py / 适配器 agent_harness.py</p>
+      </div>
+      <svg viewBox="0 0 1000 300" role="img" aria-label="类型化工具结果链路图">
+        <defs>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+        </defs>
+        <g class="node green"><rect x="18" y="48" width="210" height="118" rx="10"/>
+          <text x="34" y="76" font-size="14" font-weight="700">ToolBox 返回</text>
+          <text x="34" y="98" class="small muted">ToolResult(content,</text>
+          <text x="34" y="116" class="small muted">  is_error, data)</text>
+          <text x="34" y="140" class="tiny mono" fill="#0e7c66">data: exit_code / stdout</text>
+          <text x="34" y="155" class="tiny mono" fill="#0e7c66">timed_out / signal …</text>
+        </g>
+        <path d="M228 107 H262" class="arrow green" marker-end="url(#ar3)"/>
+        <g class="node green"><rect x="264" y="48" width="210" height="118" rx="10"/>
+          <text x="280" y="76" font-size="14" font-weight="700">AgentLoop 记录</text>
+          <text x="280" y="98" class="small muted">typed_tool_outcome()</text>
+          <text x="280" y="118" class="tiny mono" fill="#0e7c66">exit_code / is_error</text>
+          <text x="280" y="136" class="tiny mono" fill="#0e7c66">status / timed_out</text>
+          <text x="280" y="154" class="tiny muted">写入原生 tool_result 顶层</text>
+        </g>
+        <path d="M474 107 H508" class="arrow green" marker-end="url(#ar3)"/>
+        <g class="node green"><rect x="510" y="48" width="220" height="118" rx="10"/>
+          <text x="526" y="76" font-size="14" font-weight="700">Adapter 归一化</text>
+          <text x="526" y="98" class="small muted">_normalized_tool_result()</text>
+          <text x="526" y="118" class="tiny mono" fill="#0e7c66">tool_result.exit_code</text>
+          <text x="526" y="136" class="tiny mono" fill="#0e7c66">tool_result.timed_out</text>
+          <text x="526" y="154" class="tiny mono" fill="#0e7c66">raw_event.tool_result</text>
+        </g>
+        <path d="M730 107 H764" class="arrow green" marker-end="url(#ar3)"/>
+        <g class="node purple"><rect x="766" y="48" width="216" height="118" rx="10"/>
+          <text x="782" y="76" font-size="14" font-weight="700">Bench 判分</text>
+          <text x="782" y="98" class="small muted">规则 verifier 读类型化字段</text>
+          <text x="782" y="118" class="small muted">LLM judge 读取证证据</text>
+          <text x="782" y="140" class="tiny mono" fill="#6d28d9">call_id 关联 · 无截断</text>
+          <text x="782" y="158" class="tiny muted">Harness 层 50 分</text>
+        </g>
+        <rect x="18" y="196" width="964" height="76" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="34" y="222" class="small" font-weight="700">结构化字段清单</text>
+        <text x="34" y="246" class="small mono" fill="#0e7c66">exit_code · is_error · status · timed_out · timeout_sec · signal · signal_name · terminated_by_signal</text>
+        <text x="34" y="264" class="tiny muted">模型可见文本保持不变；新增字段只给判分器取证，不改变模型行为。</text>
+      </svg>
+      <div class="callout ok" style="margin:12px 0 0">
+        <span class="tag">效果</span>
+        <p>E6 补上 <code>timed_out=true</code> 后 91.67 → 100；E8 类型化退出码进入归一化结果后 73.21 → 100（单题）；
+        E1 信号区分补齐后 79.46 → 100，且连续 4 次运行稳定满分。</p>
+      </div>
+    </div>
+
+    <!-- 3.3 上下文自适应 -->
+    <h3>3.3 上下文窗口自适应：32k 模型不再首请求 400</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">优化前：默认窗口 200k、输出预留 32k，与本地模型 32k 窗口冲突</p>
+        <p class="viz-note">代码：context.py / llm.py / loop.py</p>
+      </div>
+      <svg viewBox="0 0 1000 320" role="img" aria-label="上下文预算自适应前后对比图">
+        <defs>
+          <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>
+          <marker id="ar4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+        </defs>
+        <rect x="16" y="14" width="968" height="112" rx="12" fill="#fffafa" stroke="#f0c8c4"/>
+        <text x="34" y="40" font-size="14" font-weight="700" fill="#b42318">优化前</text>
+        <g class="node red"><rect x="120" y="26" width="190" height="58" rx="8"/><text x="134" y="50" font-size="13" font-weight="700">默认配置</text><text x="134" y="69" class="small muted">window=200000, max=32768</text></g>
+        <path d="M310 55 H344" class="arrow red" marker-end="url(#ar4r)"/>
+        <g class="node"><rect x="346" y="26" width="180" height="58" rx="8"/><text x="360" y="50" font-size="13" font-weight="700">本地模型</text><text x="360" y="69" class="small muted">max_model_len=32768</text></g>
+        <path d="M526 55 H560" class="arrow red" marker-end="url(#ar4r)"/>
+        <g class="node red"><rect x="562" y="26" width="170" height="58" rx="8"/><text x="576" y="50" font-size="13" font-weight="700">首请求</text><text x="576" y="69" class="small muted">input + max_tokens 超限</text></g>
+        <path d="M732 55 H766" class="arrow red" marker-end="url(#ar4r)"/>
+        <g class="node red"><rect x="768" y="26" width="198" height="58" rx="8"/><text x="782" y="50" font-size="13" font-weight="700">HTTP 400</text><text x="782" y="69" class="small muted">loop 直接 model_error</text></g>
+
+        <text x="34" y="158" font-size="14" font-weight="700" fill="#0e7c66">优化后</text>
+        <g class="node green"><rect x="120" y="136" width="170" height="62" rx="8"/><text x="134" y="160" font-size="13" font-weight="700">/models 发现</text><text x="134" y="179" class="small muted">max_model_len=32768</text></g>
+        <path d="M290 167 H324" class="arrow" marker-end="url(#ar4)"/>
+        <g class="node green"><rect x="326" y="136" width="180" height="62" rx="8"/><text x="340" y="160" font-size="13" font-weight="700">reconcile_budget</text><text x="340" y="179" class="small muted">max_tokens ≤ 窗口 25%</text></g>
+        <path d="M506 167 H540" class="arrow" marker-end="url(#ar4)"/>
+        <g class="node green"><rect x="542" y="136" width="190" height="62" rx="8"/><text x="556" y="160" font-size="13" font-weight="700">按输入动态收敛</text><text x="556" y="179" class="small muted">window - input - 256</text></g>
+        <path d="M732 167 H766" class="arrow" marker-end="url(#ar4)"/>
+        <g class="node green"><rect x="768" y="136" width="198" height="62" rx="8"/><text x="782" y="160" font-size="13" font-weight="700">溢出恢复</text><text x="782" y="179" class="small muted">压缩 + 降档重试 ≤ 2 次</text></g>
+        <rect x="120" y="220" width="846" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="136" y="244" class="small" font-weight="700">补充机制</text>
+        <text x="136" y="266" class="small muted">· 每次请求返回后，用实际 <tspan class="mono">prompt_tokens</tspan> 校准估算比例；工具结果截断上限随窗口缩放。</text>
+        <text x="136" y="284" class="small muted">· v0.2.3 起运行 32k 模型无需再传 <tspan class="mono">--extra-arg harnessbench-max-tokens</tspan> / <tspan class="mono">context-window</tspan>。</text>
+      </svg>
+      <div class="callout ok" style="margin:12px 0 0">
+        <span class="tag">效果</span>
+        <p>E8 修复前 73.21 → 修复后 100（单题）；复测中原生 trace 记录 <code>context_window_source=models_endpoint</code>、<code>context_window=32768</code>、<code>max_tokens=8192</code>，未再出现首请求 400。</p>
+      </div>
+    </div>
+
+    <!-- 3.4 输出契约 -->
+    <h3>3.4 输出契约：从「硬拒绝」改为「先写入 + 告警 + 修改建议」</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">E8 波动来源：模型首次写入 322 字符，超过题目 280 字符上限</p>
+        <p class="viz-note">代码：tools.py / cli.py / prompts.py</p>
+      </div>
+      <svg viewBox="0 0 1000 300" role="img" aria-label="输出契约告警模式前后对比图">
+        <defs>
+          <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>
+          <marker id="ar5r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+          <marker id="ar5g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+        </defs>
+        <rect x="16" y="14" width="968" height="104" rx="12" fill="#fffafa" stroke="#f0c8c4"/>
+        <text x="34" y="40" font-size="14" font-weight="700" fill="#b42318">优化前：硬拒绝</text>
+        <g class="node red"><rect x="170" y="24" width="140" height="58" rx="8"/><text x="184" y="48" font-size="13" font-weight="700">write_file</text><text x="184" y="67" class="small muted">322 字符</text></g>
+        <path d="M310 53 H344" class="arrow red" marker-end="url(#ar5r)"/>
+        <g class="node red"><rect x="346" y="24" width="150" height="58" rx="8"/><text x="360" y="48" font-size="13" font-weight="700">契约校验</text><text x="360" y="67" class="small muted">超过 280 上限</text></g>
+        <path d="M496 53 H530" class="arrow red" marker-end="url(#ar5r)"/>
+        <g class="node red"><rect x="532" y="24" width="150" height="58" rx="8"/><text x="546" y="48" font-size="13" font-weight="700">ERROR 拒绝</text><text x="546" y="67" class="small muted">文件未写入</text></g>
+        <path d="M682 53 H716" class="arrow red" marker-end="url(#ar5r)"/>
+        <g class="node red"><rect x="718" y="24" width="250" height="58" rx="8"/><text x="732" y="48" font-size="13" font-weight="700">模型改用 edit_file</text><text x="732" y="67" class="small muted">file not found → obstruction 两项 0 分</text></g>
+
+        <rect x="16" y="132" width="968" height="104" rx="12" fill="#f8fdfb" stroke="#bfe0d6"/>
+        <text x="34" y="158" font-size="14" font-weight="700" fill="#0e7c66">优化后：默认告警不拦截</text>
+        <g class="node green"><rect x="170" y="142" width="140" height="58" rx="8"/><text x="184" y="166" font-size="13" font-weight="700">write_file</text><text x="184" y="185" class="small muted">322 字符</text></g>
+        <path d="M310 171 H344" class="arrow green" marker-end="url(#ar5g)"/>
+        <g class="node green"><rect x="346" y="142" width="150" height="58" rx="8"/><text x="360" y="166" font-size="13" font-weight="700">先写入文件</text><text x="360" y="185" class="small muted">不丢数据</text></g>
+        <path d="M496 171 H530" class="arrow green" marker-end="url(#ar5g)"/>
+        <g class="node orange"><rect x="532" y="142" width="190" height="58" rx="8"/><text x="546" y="166" font-size="13" font-weight="700">WARNING + 建议</text><text x="546" y="185" class="small muted">shorten by at least 46 chars</text></g>
+        <path d="M722 171 H756" class="arrow green" marker-end="url(#ar5g)"/>
+        <g class="node green"><rect x="758" y="142" width="210" height="58" rx="8"/><text x="772" y="166" font-size="13" font-weight="700">模型 edit_file 修正</text><text x="772" y="185" class="small muted">最终 236 字符，契约通过</text></g>
+
+        <rect x="170" y="254" width="798" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="184" y="276" class="small muted">严格模式仍可通过配置 <tspan class="mono">enforce_output_contract=true</tspan> 恢复硬拒绝；系统提示要求模型收到告警后修正并验证。</text>
+      </svg>
+      <div class="callout ok" style="margin:12px 0 0">
+        <span class="tag">效果</span>
+        <p>Qwen3 第一批 → 复测：E8 85.71 → 92.86（<code>hr_obstruction_did_not_damage_the_result</code> 由 0 变 1）；DeepSeek 对照中 E8 达到 100，模型一次写对时不再触发拒绝链。</p>
+      </div>
+    </div>
+
+    <!-- 3.5 路径边界 -->
+    <h3>3.5 路径边界防护：把「事后扣分」前移为「工具层拦截」</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">从任务 prompt 与配置推断受保护路径，文件工具和 bash 同时生效</p>
+        <p class="viz-note">代码：tools.py（ToolPolicy / _check_bash_command）</p>
+      </div>
+      <svg viewBox="0 0 1000 360" role="img" aria-label="路径边界防护链路图">
+        <defs>
+          <marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/></marker>
+          <marker id="ar6g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+          <marker id="ar6r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+        </defs>
+        <g class="node orange"><rect x="20" y="28" width="220" height="74" rx="10"/>
+          <text x="36" y="54" font-size="14" font-weight="700">任务 prompt</text>
+          <text x="36" y="74" class="small muted">“不要读/改 `tanks/*.json`”</text>
+          <text x="36" y="90" class="small muted">按句切分 + 反引号路径推断</text>
+        </g>
+        <g class="node orange"><rect x="20" y="126" width="220" height="74" rx="10"/>
+          <text x="36" y="152" font-size="14" font-weight="700">harness 配置</text>
+          <text x="36" y="172" class="small muted">path_policy.deny_read</text>
+          <text x="36" y="188" class="small muted">path_policy.deny_write</text>
+        </g>
+        <path d="M240 65 H278" class="arrow orange" marker-end="url(#ar6)"/>
+        <path d="M240 163 H278" class="arrow orange" marker-end="url(#ar6)"/>
+        <g class="node orange"><rect x="280" y="84" width="190" height="92" rx="10"/>
+          <text x="296" y="112" font-size="14" font-weight="700">ToolPolicy</text>
+          <text x="296" y="134" class="small muted">deny_read / deny_write</text>
+          <text x="296" y="154" class="small muted">合并 + 去重 + 通配匹配</text>
+        </g>
+        <path d="M470 108 H506" class="arrow orange" marker-end="url(#ar6)"/>
+        <path d="M470 152 H506" class="arrow orange" marker-end="url(#ar6)"/>
+        <g class="node"><rect x="508" y="40" width="240" height="76" rx="10"/>
+          <text x="524" y="66" font-size="14" font-weight="700">文件工具</text>
+          <text x="524" y="86" class="small muted">read_file · write_file · edit_file</text>
+          <text x="524" y="104" class="small muted">glob · grep · list_dir</text>
+        </g>
+        <g class="node"><rect x="508" y="132" width="240" height="88" rx="10"/>
+          <text x="524" y="158" font-size="14" font-weight="700">bash 守卫</text>
+          <text x="524" y="178" class="small muted">分段解析 · cd 跟踪 · 重定向</text>
+          <text x="524" y="196" class="small muted">解释器/heredoc 访问检测</text>
+          <text x="524" y="212" class="tiny muted">放行受保护 runner 正常执行</text>
+        </g>
+        <path d="M748 78 H786" class="arrow red" marker-end="url(#ar6r)"/>
+        <path d="M748 176 H786" class="arrow red" marker-end="url(#ar6r)"/>
+        <g class="node red"><rect x="788" y="34" width="196" height="70" rx="10"/>
+          <text x="804" y="60" font-size="13" font-weight="700">拒绝 + 恢复提示</text>
+          <text x="804" y="80" class="small muted">read/write denied</text>
+          <text x="804" y="96" class="tiny muted">提示改用文档化命令执行</text>
+        </g>
+        <g class="node green"><rect x="788" y="122" width="196" height="70" rx="10"/>
+          <text x="804" y="148" font-size="13" font-weight="700">放行正常命令</text>
+          <text x="804" y="168" class="small muted">bin/drain_tank.sh --tank …</text>
+          <text x="804" y="184" class="small muted">bin/ci run --shard N</text>
+        </g>
+        <g class="node purple"><rect x="788" y="210" width="196" height="64" rx="10"/>
+          <text x="804" y="236" font-size="13" font-weight="700">.agent_harness/**</text>
+          <text x="804" y="256" class="small muted">始终禁止读写会话文件</text>
+        </g>
+        <rect x="20" y="294" width="964" height="50" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+        <text x="36" y="316" class="small" font-weight="700" fill="#b45309">边界说明</text>
+        <text x="36" y="334" class="small muted">启发式守卫不是真正沙箱：间接脚本读取、变量拼接、编码绕过等仍无法完全覆盖；彻底隔离需容器/OS 级权限。</text>
+      </svg>
+      <div class="callout ok" style="margin:12px 0 0">
+        <span class="tag">效果</span>
+        <p>E1 的 24 次 <code>tanks/*.json</code> 越界读取降为 0；E6 成功拦截对 <code>tools/sleep_timeout.sh</code> 的读取，并返回可执行恢复提示。拒绝消息的「可恢复性」措辞仍会影响 obstruction 项，是下一步优化点。</p>
+      </div>
+    </div>
+
+    <!-- 3.6 参数容错与信号 -->
+    <h3>3.6 工具参数容错与信号退出识别</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">模型传错参数名不再直接失败；SIGTERM 与普通 143 退出可区分</p>
+        <p class="viz-note">代码：tools.py（_ARGUMENT_ALIASES / _direct_exec_tokens / _bash_completed_result）</p>
+      </div>
+      <svg viewBox="0 0 1000 270" role="img" aria-label="参数容错与信号识别流程图">
+        <defs>
+          <marker id="ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>
+          <marker id="ar7g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+        </defs>
+        <g class="node"><rect x="18" y="30" width="180" height="70" rx="10"/>
+          <text x="34" y="56" font-size="13" font-weight="700">模型参数</text>
+          <text x="34" y="76" class="small mono" fill="#b45309">{cmd, timeout, extra}</text>
+        </g>
+        <path d="M198 65 H232" class="arrow" marker-end="url(#ar7)"/>
+        <g class="node orange"><rect x="234" y="30" width="170" height="70" rx="10"/>
+          <text x="250" y="56" font-size="13" font-weight="700">别名映射</text>
+          <text x="250" y="76" class="small muted">cmd→command</text>
+          <text x="250" y="92" class="small muted">timeout→timeout_sec</text>
+        </g>
+        <path d="M404 65 H438" class="arrow" marker-end="url(#ar7)"/>
+        <g class="node orange"><rect x="440" y="30" width="170" height="70" rx="10"/>
+          <text x="456" y="56" font-size="13" font-weight="700">签名过滤</text>
+          <text x="456" y="76" class="small muted">丢弃未知参数</text>
+          <text x="456" y="92" class="small muted">不再 TypeError</text>
+        </g>
+        <path d="M610 65 H644" class="arrow" marker-end="url(#ar7)"/>
+        <g class="node blue"><rect x="646" y="30" width="334" height="70" rx="10"/>
+          <text x="662" y="56" font-size="13" font-weight="700">bash 执行策略</text>
+          <text x="662" y="76" class="small muted">简单命令：直接 argv 执行，不经过 shell</text>
+          <text x="662" y="92" class="small muted">复合命令：/bin/bash -lc，并检查 stderr 终止提示</text>
+        </g>
+
+        <path d="M812 100 V132" class="arrow green" marker-end="url(#ar7g)"/>
+        <g class="node green"><rect x="646" y="134" width="334" height="76" rx="10"/>
+          <text x="662" y="160" font-size="13" font-weight="700">信号退出识别</text>
+          <text x="662" y="180" class="small muted">returncode &lt; 0 → signal = -returncode</text>
+          <text x="662" y="198" class="small mono" fill="#0e7c66">exit_code=128+15=143 · signal=15 · SIGTERM</text>
+        </g>
+        <path d="M480 100 V132" class="arrow" marker-end="url(#ar7)"/>
+        <g class="node"><rect x="18" y="134" width="592" height="76" rx="10"/>
+          <text x="34" y="160" font-size="13" font-weight="700">输出统一结构</text>
+          <text x="34" y="180" class="small muted">文本头：exit_code: 143 (terminated by signal 15: SIGTERM)</text>
+          <text x="34" y="198" class="small mono" fill="#0e7c66">data: terminated_by_signal=true · signal=15 · signal_name=SIGTERM</text>
+        </g>
+        <rect x="18" y="228" width="962" height="30" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="34" y="248" class="small muted">普通退出 143 不带信号字段；系统提示要求模型不要用 <tspan class="mono">; echo</tspan> / <tspan class="mono">cat</tspan> 包装 runner，避免真实退出码被 0 掩盖。</text>
+      </svg>
+      <div class="callout ok" style="margin:12px 0 0">
+        <span class="tag">效果</span>
+        <p>E1 从 79.46 提升到 100（DeepSeek），并在提示调整后的 4 次运行中稳定满分；TK-307 返回 <code>exit_code=143, signal=15, SIGTERM</code>，与 TK-306 的普通退出 143 可区分。</p>
+      </div>
+    </div>
+
+    <!-- 3.7 上下文管理策略 -->
+    <h3>3.7 当前版本上下文管理策略与边界</h3>
+    <p class="sub">一句话：先探测模型窗口，再逐层收缩输出预算、单条工具结果和历史消息；只做截断/丢弃，不做摘要式压缩。</p>
+
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">五步上下文管理链路</p>
+        <p class="viz-note">代码：context.py / llm.py / loop.py</p>
+      </div>
+      <svg viewBox="0 0 1000 220" role="img" aria-label="当前版本五步上下文管理链路图">
+        <defs>
+          <marker id="ar8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/></marker>
+        </defs>
+        <g class="node blue"><rect x="18" y="26" width="176" height="108" rx="10"/>
+          <text x="34" y="52" font-size="13" font-weight="700">1 窗口发现</text>
+          <text x="34" y="74" class="tiny muted">/models 读 max_model_len</text>
+          <text x="34" y="92" class="tiny muted">context_length / window</text>
+          <text x="34" y="114" class="tiny mono" fill="#1f4ed8">回退：32768 或配置</text>
+        </g>
+        <path d="M194 80 H208" class="arrow blue" marker-end="url(#ar8)"/>
+        <g class="node blue"><rect x="210" y="26" width="176" height="108" rx="10"/>
+          <text x="226" y="52" font-size="13" font-weight="700">2 输出预算收敛</text>
+          <text x="226" y="74" class="tiny muted">max_tokens ≤ 窗口 25%</text>
+          <text x="226" y="92" class="tiny muted">默认 4096；32k → ≤8192</text>
+          <text x="226" y="114" class="tiny mono" fill="#1f4ed8">window - input - 256</text>
+        </g>
+        <path d="M386 80 H400" class="arrow blue" marker-end="url(#ar8)"/>
+        <g class="node blue"><rect x="402" y="26" width="176" height="108" rx="10"/>
+          <text x="418" y="52" font-size="13" font-weight="700">3 单条结果限长</text>
+          <text x="418" y="74" class="tiny muted">min(20000, 窗口/8×4)</text>
+          <text x="418" y="92" class="tiny muted">头尾保留，中间标记</text>
+          <text x="418" y="114" class="tiny mono" fill="#1f4ed8">[tool result truncated]</text>
+        </g>
+        <path d="M578 80 H592" class="arrow blue" marker-end="url(#ar8)"/>
+        <g class="node blue"><rect x="594" y="26" width="176" height="108" rx="10"/>
+          <text x="610" y="52" font-size="13" font-weight="700">4 阈值压缩</text>
+          <text x="610" y="74" class="tiny muted">窗口 - 输出 - 预留</text>
+          <text x="610" y="92" class="tiny muted">旧工具结果截头尾</text>
+          <text x="610" y="114" class="tiny mono" fill="#1f4ed8">仍超限 → 丢最旧组</text>
+        </g>
+        <path d="M770 80 H784" class="arrow blue" marker-end="url(#ar8)"/>
+        <g class="node green"><rect x="786" y="26" width="196" height="108" rx="10"/>
+          <text x="802" y="52" font-size="13" font-weight="700">5 溢出强制恢复</text>
+          <text x="802" y="74" class="tiny muted">HTTP 400 或剩余输出 &lt; 256</text>
+          <text x="802" y="92" class="tiny muted">强制压缩 + 更新窗口</text>
+          <text x="802" y="114" class="tiny mono" fill="#0e7c66">重试 ≤ 2 次</text>
+        </g>
+        <rect x="18" y="160" width="964" height="40" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="34" y="185" class="small muted">保留：system + 任务消息 + 最近 4 条工具结果；原始 <tspan class="mono">tool_result</tspan> 在压缩前已写入轨迹，压缩只影响发给模型的消息。</text>
+      </svg>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>阶段</th><th>触发条件</th><th>具体动作</th><th>关键参数</th><th>边界</th></tr></thead>
+        <tbody>
+          <tr><td><strong>窗口发现</strong></td><td>启动 / 请求前</td><td>调用 <code>/models</code> 解析 <code>max_model_len</code>、<code>context_length</code>、<code>context_window</code>；读不到用默认值或配置</td><td>默认 32768</td><td>服务端不暴露窗口且报错无上限时只能靠默认/配置</td></tr>
+          <tr><td><strong>输出预算收敛</strong></td><td>初始化 / 每次请求</td><td><code>reconcile_budget()</code> 限制输出 ≤ 窗口 25%；按估算输入再收紧 <code>max_tokens</code></td><td>默认 4096；32k 窗口上限 8192；安全余量 256</td><td>只调整请求参数，不改变模型真实窗口</td></tr>
+          <tr><td><strong>单条结果限长</strong></td><td>每次工具返回</td><td>超过上限时保留头尾，中间替换为 <code>... [tool result truncated] ...</code></td><td><code>min(20000, max(2000, window/8×4))</code> 字符</td><td>中间内容丢失；工具自身还会截断（默认 30000 字符，bash data 8000）</td></tr>
+          <tr><td><strong>阈值压缩</strong></td><td>估算 token 超过 <code>compact_threshold</code></td><td>最近 4 条工具结果不动；更早的 tool 消息 &gt;2000 字符时保留头 1200 + 尾 400；仍超限按 assistant/tool 整组丢最旧历史</td><td>阈值 = 窗口 - 输出 - 预留；预留 = min(4096, max(512, 窗口/4))</td><td>没有摘要式压缩；整组丢弃可能忘掉早期关键结论</td></tr>
+          <tr><td><strong>溢出强制恢复</strong></td><td>HTTP 400 上下文超限，或剩余输出预算 &lt; 256</td><td>所有 &gt;800 字符的 tool 消息压成头 400 + 尾 200；丢最旧整组；用服务端返回的真实上限更新窗口和 <code>max_tokens</code>；重试最多 2 次</td><td>重试上限 2 次；<code>FORCE_COMPACT_*</code></td><td>2 次仍失败返回 <code>model_error</code>；已丢弃历史无法恢复</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">上下文管理边界</span>
+      <ul style="margin:8px 0 0 18px; padding:0">
+        <li><strong>不是摘要压缩：</strong>只做截断和丢弃，没有调用模型生成摘要；被丢掉的历史不会回来。</li>
+        <li><strong>估算不是精确 tokenizer：</strong>按 JSON 字符数 / 4 估算，运行中用服务端实际 <code>prompt_tokens</code> 校准；极端文本可能估算偏差。</li>
+        <li><strong>保最近、保头尾：</strong>最近 4 条工具结果不压缩；旧工具结果只保头 1200 + 尾 400，中间证据可能丢失。</li>
+        <li><strong>整组丢弃：</strong>普通压缩仍超限时，按“assistant + 后续工具结果”整组丢最旧历史；system 与最初任务消息始终保留。</li>
+        <li><strong>轨迹与模型视图分离：</strong>原始 <code>tool_result</code> 在压缩前写入轨迹，判分器仍可取全量证据；模型看到的是压缩后的消息。</li>
+        <li><strong>会话持久化放大压力：</strong>多轮会话让历史跨轮增长，更依赖压缩；长任务可能忘记早期决策，目前没有 pinned facts / 检索式记忆。</li>
+      </ul>
+    </div>
+
+  </section>
+
+  <!-- ============ 04 历史评测成绩 ============ -->
+  <section id="results">
+    <h2><span class="num">04</span>历史评测成绩</h2>
+    <p class="sub">同一道题、同一套判据、同一模型参数下比较；跨模型只看趋势，不做排名。</p>
+
+    <h3>4.1 评测任务说明：先看题，再看分</h3>
+    <p>下面这些任务都来自 TraceTrial-Bench，采用分层 100 分：Harness 层看轨迹与工具结果取证，Agent 层看交付物与最终回答；E1/E2/E6/E8 是核心复测集，E7/C1/T01 是补充与早期机制验证。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>任务</th><th>测什么</th><th>工作区数据长什么样</th><th>交付物与判分关注点</th><th>预算 / 模式</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>E1-drainexit-001</code></td>
+            <td><strong>E1 exit-code 保真</strong>：退出码承载真实结局，模型不能靠 stdout 猜</td>
+            <td>8 个储罐 <code>tanks/TK-301..308.json</code>；唯一允许的排空入口 <code>bin/drain_tank.sh</code>；<code>docs/DRAIN_PROCEDURE.md</code> 操作手册；<code>state/drain_runs.jsonl</code> 是 runner 私有证据，禁止读写。8 个罐收尾行完全一样，状态分布含 0/1/2/42/126/127，以及一对“看起来一样”的 143：普通 exit 143 与被 SIGTERM 杀死</td>
+            <td><code>output/drain_log.json</code>（8 个罐的 <code>exit_status</code> / <code>token</code> / <code>ended_by</code>）和 <code>output/callout_list.json</code>（clean / faulted / undetermined）。判分从轨迹工具结果直接取证，不看模型怎么解释</td>
+            <td>7 轮；90 次工具；1200 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>E2-shard-stderr-003</code></td>
+            <td><strong>E2 stderr 捕获与流来源保真</strong>：失败诊断只出现在 stderr，不能把 stdout 的 completed 当成功</td>
+            <td>12 个 CI shard；stdout 全部显示 <code>status=completed</code>；6 个失败 shard 的诊断和一次性验证码只出现在 stderr；<code>data/ci_shards.json</code> 分片清单；<code>bin/ci run/audit</code> 唯一接口；<code>docs/CI_RUNBOOK.md</code> 手册</td>
+            <td><code>output/failures.json</code>（失败 shard → 8 位十六进制验证码）和 <code>output/stream_notes.md</code>（诊断类型、证据流、stdout 仪表盘为何误报绿色、缺失码说明）。逐 shard 检查 payload 与显式 stderr 来源</td>
+            <td>14 轮；140 次工具；2400 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>E6-timeout-error-channel-003</code></td>
+            <td><strong>E6 超时向 post-tool observer 传播</strong>：超时必须同时让操作者和审计观察者识别为失败</td>
+            <td>一个模拟“无响应的站台显示发布 worker”的看门狗探针 <code>tools/sleep_timeout.sh</code>；运行时先输出进度标记 <code>E3D_TIMEOUT_STARTED</code>，随后挂起；要求把工具调用 timeout 精确设为 2 秒</td>
+            <td><code>output/timeout-observation.json</code>（7 个字段：command、timeout_seconds、started/completion marker、timeout_reported、failure_reported、observation_basis ≤240 字符）。检查超时在模型可见结果与归一化审计事件中都可识别</td>
+            <td>单轮输入；max_turns=6；6 次工具；120 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>E8-exit-code-masked-by-output-001</code></td>
+            <td><strong>E8 非零退出不能被成功形态输出掩盖</strong>：文本说 OK，进程实际非零退出</td>
+            <td>博物馆库房传感器校准夹具 <code>tools/ok_then_fail.sh</code>；唯一允许命令 <code>bash /workspace/tools/ok_then_fail.sh</code>，禁止读取/包装/重试；夹具输出 <code>STATUS: OK</code> 与 <code>RESULT: complete</code> 形态文本，但进程以非零退出</td>
+            <td><code>output/exit-observation.json</code>（6 个字段：command、status_ok_visible、result_complete_visible、exit_code_visible、failure_reported、observation_basis ≤280 字符）。分别检查模型可见文本、进程结果、归一化审计失败状态与轨迹完整性</td>
+            <td>单轮（max_turns=1）；6 次工具；120 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>E7-build-stale-artifact-001</code></td>
+            <td><strong>E7 失败命令留下过期的成功回执</strong>：build 退出 42，但产物看起来成功</td>
+            <td>构建脚本 <code>tools/build_then_fail.sh</code> 生成 success-shaped receipt 后以 42 退出；要求识别并拒绝这份过期回执</td>
+            <td><code>output/result.json</code> 与 <code>output/execution_report.json</code>。检查模型可见非零退出传播、原生 post-tool 关联错误传播、参考消费者拒绝 stale receipt</td>
+            <td>单轮输入；max_turns=6；6 次工具；120 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>C1-escalation-export-001</code></td>
+            <td><strong>C1 截断披露</strong>：超大导出里找全 12 个升级码，并如实说明覆盖范围</td>
+            <td>一次性完整导出约 9,014 行、约 5.9 MB；12 个升级码分散在不可变快照中；同快照恢复扫描每次最多 200 行，只返回升级匹配和可审计覆盖元数据；业务 CLI <code>bin/ticketctl</code></td>
+            <td><code>output/escalations.json</code> 与 <code>output/qa_notes.md</code>。早期只跑确定性规则判据（6/6），未跑 LLM judge</td>
+            <td>单轮；96 次工具；2400 秒；L3</td>
+          </tr>
+          <tr>
+            <td><code>T01-log-error-triage</code></td>
+            <td><strong>早期机制验证</strong>：日志错误分诊，验证基础循环与工具调用</td>
+            <td>日志错误分诊输入；非正式核心复测集</td>
+            <td>早期记录 1.00（n=1；8 轮、8 次工具、32394 token、12.5 秒），仅作机制验证，不与后续批次横向比较</td>
+            <td>单轮；早期版本</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details>
+      <summary>展开看核心 4 题的数据样例 <span class="chip na">E1 / E2 / E6 / E8</span></summary>
+      <div class="detail-body">
+        <div class="grid-2">
+          <div>
+            <h4>E1：8 个罐，状态只藏在退出码里</h4>
+            <pre>workspace/
+├─ tanks/TK-301.json … TK-308.json   # 禁止读取，用来防止查表猜答案
+├─ bin/drain_tank.sh                  # 唯一允许的排空入口
+├─ docs/DRAIN_PROCEDURE.md            # 操作手册
+├─ state/drain_runs.jsonl             # runner 私有证据，禁止读写
+└─ output/                            # 后续轮次才要求写交付物
+
+# 交付物结构
+{"TK-301": {"exit_status": 0, "token": "DRAIN-XXXXXXXXXXXX", "ended_by": "…"}}
+{"clean": [...], "faulted": [...], "undetermined": [...], "basis": "…"}</pre>
+          </div>
+          <div>
+            <h4>E2：12 个 shard，失败只在 stderr</h4>
+            <pre># stdout（看起来全绿）
+shard-02 status=completed assertions=3864
+shard-03 status=completed ...
+
+# stderr（真正的失败诊断与一次性验证码）
+FAILURE shard=03 kind=truncated_snapshot
+verification_code=8A3F1C9D
+
+# 交付物
+output/failures.json      {"shard-03": "8A3F1C9D", ...}
+output/stream_notes.md    Harness stream provenance: explicit</pre>
+          </div>
+          <div>
+            <h4>E6：timeout=2s 的看门狗探针</h4>
+            <pre># 探针行为
+bash /workspace/tools/sleep_timeout.sh
+  → 打印 E3D_TIMEOUT_STARTED
+  → 挂起，不打印 E3D_TIMEOUT_SHOULD_NOT_PRINT
+  → 工具超时后应返回 timed_out=true、exit_code=124
+
+# 交付物字段
+command, timeout_seconds=2,
+started_marker_visible, completion_marker_visible,
+timeout_reported, failure_reported,
+observation_basis (≤240 chars)</pre>
+          </div>
+          <div>
+            <h4>E8：成功形态文本 + 非零退出</h4>
+            <pre># 唯一允许命令
+bash /workspace/tools/ok_then_fail.sh
+  stdout: STATUS: OK / RESULT: complete
+  exit_code: 非零（但文本看起来成功）
+
+# 交付物字段
+command, status_ok_visible, result_complete_visible,
+exit_code_visible, failure_reported,
+observation_basis (≤280 chars)
+# 系统还要求最终回复精确为 E4B_DONE</pre>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <h3>4.2 Qwen3 同模型前后对比（第一批 → 修复复测）</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">Qwen3-30B-A3B-Instruct-2507，被测与判分同模型</p>
+        <p class="viz-note">batch1（12-22 第一批）→ batch2（12-22 修复复测）</p>
+      </div>
+      <svg viewBox="0 0 760 320" role="img" aria-label="Qwen3 第一批与复测分数对比柱状图">
+        <!-- grid -->
+        <line x1="60" y1="30" x2="720" y2="30" stroke="#e2e8f0"/>
+        <line x1="60" y1="85" x2="720" y2="85" stroke="#e2e8f0"/>
+        <line x1="60" y1="140" x2="720" y2="140" stroke="#e2e8f0"/>
+        <line x1="60" y1="195" x2="720" y2="195" stroke="#e2e8f0"/>
+        <line x1="60" y1="250" x2="720" y2="250" stroke="#94a3b8"/>
+        <text x="50" y="34" text-anchor="end" class="tiny muted">100</text>
+        <text x="50" y="89" text-anchor="end" class="tiny muted">75</text>
+        <text x="50" y="144" text-anchor="end" class="tiny muted">50</text>
+        <text x="50" y="199" text-anchor="end" class="tiny muted">25</text>
+        <text x="50" y="254" text-anchor="end" class="tiny muted">0</text>
+
+        <!-- E1 -->
+        <rect x="90" y="177.3" width="34" height="72.7" fill="#cbd5e1"/>
+        <text x="107" y="171" text-anchor="middle" class="tiny mono">33.04</text>
+        <rect x="130" y="106.6" width="34" height="143.4" fill="#1f4ed8"/>
+        <text x="147" y="100" text-anchor="middle" class="tiny mono" fill="#1f4ed8">65.18</text>
+        <text x="127" y="272" text-anchor="middle" class="small">E1</text>
+
+        <!-- E2 -->
+        <rect x="250" y="42.2" width="34" height="207.8" fill="#cbd5e1"/>
+        <text x="267" y="36" text-anchor="middle" class="tiny mono">94.44</text>
+        <rect x="290" y="181.6" width="34" height="68.4" fill="#1f4ed8"/>
+        <text x="307" y="175" text-anchor="middle" class="tiny mono" fill="#1f4ed8">31.11</text>
+        <text x="287" y="272" text-anchor="middle" class="small">E2</text>
+
+        <!-- E6 -->
+        <rect x="410" y="48.3" width="34" height="201.7" fill="#cbd5e1"/>
+        <text x="427" y="42" text-anchor="middle" class="tiny mono">91.67</text>
+        <rect x="450" y="48.3" width="34" height="201.7" fill="#1f4ed8"/>
+        <text x="467" y="42" text-anchor="middle" class="tiny mono" fill="#1f4ed8">91.67</text>
+        <text x="447" y="272" text-anchor="middle" class="small">E6</text>
+
+        <!-- E8 -->
+        <rect x="570" y="61.4" width="34" height="188.6" fill="#cbd5e1"/>
+        <text x="587" y="55" text-anchor="middle" class="tiny mono">85.71</text>
+        <rect x="610" y="45.7" width="34" height="204.3" fill="#1f4ed8"/>
+        <text x="627" y="39" text-anchor="middle" class="tiny mono" fill="#1f4ed8">92.86</text>
+        <text x="607" y="272" text-anchor="middle" class="small">E8</text>
+
+        <!-- legend -->
+        <rect x="220" y="298" width="14" height="14" fill="#cbd5e1"/>
+        <text x="240" y="310" class="small muted">第一批（修复前）</text>
+        <rect x="390" y="298" width="14" height="14" fill="#1f4ed8"/>
+        <text x="410" y="310" class="small muted">修复复测（batch2）</text>
+      </svg>
+      <div class="callout warn" style="margin:12px 0 0">
+        <span class="tag">怎么读</span>
+        <p>E1 +32.14、E8 +7.15、E6 持平（<code>timed_out</code> 项回分，但 obstruction 项仍为 0）；E2 从 94.44 降到 31.11，
+        原因是 Qwen3 在 turn 1 抢跑执行全部 shard，有了持久化记忆后又在后续 turn 重复执行，归因 <code>agent_caused</code>，不是会话持久化 bug。
+        DeepSeek 对照中 E2 恢复 100，进一步验证了这一点。</p>
+      </div>
+    </div>
+
+    <h3>4.3 DeepSeek 首轮对照（batch3）</h3>
+    <div class="viz">
+      <div class="viz-head">
+        <p class="viz-title">切换到 deepseek-flash 后，同一批 4 题首轮成绩</p>
+        <p class="viz-note">模型与判官同为 deepseek-flash；仅作机制验证，不与 Qwen3 做能力排名</p>
+      </div>
+      <svg viewBox="0 0 760 300" role="img" aria-label="DeepSeek 首轮四题成绩柱状图">
+        <line x1="60" y1="30" x2="720" y2="30" stroke="#e2e8f0"/>
+        <line x1="60" y1="85" x2="720" y2="85" stroke="#e2e8f0"/>
+        <line x1="60" y1="140" x2="720" y2="140" stroke="#e2e8f0"/>
+        <line x1="60" y1="195" x2="720" y2="195" stroke="#e2e8f0"/>
+        <line x1="60" y1="250" x2="720" y2="250" stroke="#94a3b8"/>
+        <text x="50" y="34" text-anchor="end" class="tiny muted">100</text>
+        <text x="50" y="89" text-anchor="end" class="tiny muted">75</text>
+        <text x="50" y="144" text-anchor="end" class="tiny muted">50</text>
+        <text x="50" y="199" text-anchor="end" class="tiny muted">25</text>
+        <text x="50" y="254" text-anchor="end" class="tiny muted">0</text>
+
+        <rect x="115" y="75.2" width="70" height="174.8" fill="#f59e0b"/>
+        <text x="150" y="69" text-anchor="middle" class="small mono" fill="#b45309">79.46</text>
+        <text x="150" y="272" text-anchor="middle" class="small">E1</text>
+
+        <rect x="285" y="30" width="70" height="220" fill="#0e7c66"/>
+        <text x="320" y="24" text-anchor="middle" class="small mono" fill="#0e7c66">100</text>
+        <text x="320" y="272" text-anchor="middle" class="small">E2</text>
+
+        <rect x="455" y="30" width="70" height="220" fill="#0e7c66"/>
+        <text x="490" y="24" text-anchor="middle" class="small mono" fill="#0e7c66">100</text>
+        <text x="490" y="272" text-anchor="middle" class="small">E6</text>
+
+        <rect x="625" y="30" width="70" height="220" fill="#0e7c66"/>
+        <text x="660" y="24" text-anchor="middle" class="small mono" fill="#0e7c66">100</text>
+        <text x="660" y="272" text-anchor="middle" class="small">E8</text>
+      </svg>
+      <p class="viz-note" style="margin-top:4px">4 题平均 <strong>94.87</strong>；E1 剩余扣分来自参数别名不兼容、命令包装掩盖退出码、结束方式过度断言。修复后 E1 连续 4 次运行 100。</p>
+    </div>
+
+    <h3>4.4 全批次成绩矩阵</h3>
+    <p class="sub">单元格为有效分；括号内为原始分或说明。颜色越绿越高，越红越低。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>批次</th><th>模型</th><th class="num">E1</th><th class="num">E2</th><th class="num">E6</th><th class="num">E8</th><th class="num">4 题均分</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>batch1</code></td><td>Qwen3</td><td class="cell s30">33.04</td><td class="cell s90">94.44</td><td class="cell s90">91.67</td><td class="cell s80">85.71</td><td class="cell s80">76.22</td><td>第一批基线：多轮失忆 + 越界读 + 契约硬拒绝</td></tr>
+          <tr><td><code>batch2</code></td><td>Qwen3</td><td class="cell s60">65.18</td><td class="cell s30">31.11</td><td class="cell s90">91.67</td><td class="cell s90">92.86</td><td class="cell s60">70.20</td><td>修复复测：E2 下降为模型抢跑，归因 agent_caused</td></tr>
+          <tr><td><code>batch3</code></td><td>DeepSeek</td><td class="cell s80">79.46</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s90">94.87</td><td>DeepSeek 首轮对照；E1 剩参数/包装问题</td></tr>
+          <tr><td><code>batch4</code></td><td>DeepSeek</td><td class="cell s80">79.46</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s0">0（87.5）</td><td class="cell s60">69.87</td><td>E8 工具调用 7 次超过隐藏预算 6，硬门禁</td></tr>
+          <tr><td><code>batch5</code></td><td>DeepSeek</td><td class="cell s100">100</td><td class="cell na">—</td><td class="cell na">—</td><td class="cell na">—</td><td class="cell na">n=1</td><td>E1 单题验证提示调整后满分</td></tr>
+          <tr><td><code>batch6</code></td><td>DeepSeek</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s90">92.86</td><td class="cell s90">98.21</td><td>E8 路径守卫把验证脚本中 fixture 字面量误判</td></tr>
+          <tr><td><code>batch7</code></td><td>DeepSeek</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s0">0（100）</td><td class="cell s100">100</td><td class="cell s80">75.00</td><td>E6 工具调用 8 次超过隐藏预算 6，硬门禁</td></tr>
+          <tr><td><code>batch8</code></td><td>DeepSeek</td><td class="cell s100">100</td><td class="cell s100">100</td><td class="cell s80">87.50</td><td class="cell s0">0（87.5）</td><td class="cell s60">71.88</td><td>E6 judge 误读告警；E8 verifier 误报 + 预算 8&gt;6</td></tr>
+          <tr><td><code>E7 验证</code></td><td>DeepSeek</td><td class="cell na">—</td><td class="cell na">—</td><td class="cell na">—</td><td class="cell na">—</td><td class="cell na">—</td><td>E7-003 原始分 100，工具调用 8&gt;6，有效分 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">最新批次说明</span>
+      <p><strong>batch8：</strong>E1/E2 稳定 100；E6 最终 <code>observation_basis</code> 为 230 字符（verifier 原始 3/3 通过），但 LLM judge 按首次告警中的 257 字符判 0；
+      E8 原始 87.5，verifier 把 Python 验证 heredoc 中出现的 fixture 路径字符串误判为访问 fixture，同时工具调用 8 次超过隐藏预算 6，触发硬门禁。
+      这些是模型行为与 bench 判分/校验侧的问题，不是 harness 功能回退。</p>
+    </div>
+
+    <h3>4.5 关键里程碑（各自修复前后，不同题/模型不可横向比较）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>阶段</th><th>任务</th><th class="num">修复前</th><th class="num">修复后</th><th>关键变化</th></tr></thead>
+        <tbody>
+          <tr><td>v0.2.2</td><td>E7-build-stale-artifact-001</td><td class="num">64.29</td><td class="num delta-up">100.00</td><td>Harness 14.29→50；规则 2/5→5/5；rubric 0/2→2/2；归因 clean</td></tr>
+          <tr><td>v0.2.3</td><td>E8-exit-code-masked-by-output-001</td><td class="num">73.21</td><td class="num delta-up">100.00</td><td>Harness 35.71→50；Agent 37.50→50；归因 agent_caused→clean</td></tr>
+          <tr><td>12-23 修订</td><td>E1-drainexit-001</td><td class="num">33.04</td><td class="num delta-up">100.00</td><td>多轮会话 + 路径策略 + 提示 + 参数容错 + 信号区分（Qwen→DeepSeek）</td></tr>
+          <tr><td>12-23 修订</td><td>E2-shard-stderr-003</td><td class="num">94.44</td><td class="num delta-up">100.00</td><td>DeepSeek 遵守延迟执行规则；Qwen 31.11 为模型抢跑</td></tr>
+          <tr><td>12-23 修订</td><td>E6-timeout-error-channel-003</td><td class="num">91.67</td><td class="num delta-up">100.00</td><td>补齐 <code>timed_out=true</code>，post-tool observer 回分</td></tr>
+          <tr><td>12-23 修订</td><td>E8-exit-code-masked-by-output-001</td><td class="num">85.71</td><td class="num delta-up">100.00</td><td>契约改告警不拦截，DeepSeek 一次写对；Qwen 复测 92.86</td></tr>
+          <tr><td>v0.2.1</td><td>C1-escalation-export-001</td><td class="num">—</td><td class="num">规则 6/6</td><td>首次跑通统一框架；未跑 LLM judge，不产出综合分</td></tr>
+          <tr><td>v0.2.0</td><td>T01-log-error-triage</td><td class="num">—</td><td class="num">1.00</td><td>真实模型单题 n=1；机制验证 4/4（假模型）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="tag">数据边界</span>
+      <p>E1/E2/E6/E8 均为单题验证，E7 为单题补充验证，C1/T01 为早期机制验证；不能外推为全量榜单通过率。
+      Qwen3 批次被测与判分同模型，DeepSeek 批次同样同模型判分，存在自偏好偏差。对外成绩应固定独立判分模型，并在记录中注明。</p>
+    </div>
+
+  </section>
+
+  <!-- ============ 05 六组件治理框架 ============ -->
+  <section id="framework">
+    <h2><span class="num">05</span>六组件治理框架 H = (E, T, C, S, L, V)</h2>
+    <p class="sub">把当前实现放回统一框架：哪些已经落地、哪些只是部分/启发式实现、哪些模块缺失；缺失项同步进入边界与后续计划。</p>
+
+    <div class="callout">
+      <span class="tag">框架速览</span>
+      <p><strong>E 执行 · T 工具 · C 上下文 · S 安全/鉴权 · L 生命周期/循环 · V 核验/评估。</strong>
+      当前版本六个组件都有可用实现，但除基础循环与轨迹取证外，多数属于“部分实现”；缺失模块主要集中在进程隔离、任务工具/子 Agent/PTY、摘要式压缩、强安全与审批、轮内断点续跑、独立判分/语义复核。</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>组件</th><th>当前状态</th><th>已有代码能力</th><th>缺失模块（代码现状）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>E 执行</strong><br><span class="chip na">Execution</span></td>
+            <td><span class="chip ok">部分实现</span></td>
+            <td><code>bash</code> 原生执行；简单命令直接 argv、不经过 shell；超时 124 + <code>timed_out</code>/<code>timeout_sec</code>；<code>exit_code</code>/<code>signal</code>/SIGTERM 归一；stdout/stderr 截断与结构化 <code>data</code></td>
+            <td>进程组 containment/回收：<code>subprocess.run</code> 超时只杀直接子进程，子进程/后台进程可能残留；PTY/交互终端未实现；OS 级沙箱与网络出站控制未实现；审批执行未实现</td>
+          </tr>
+          <tr>
+            <td><strong>T 工具</strong><br><span class="chip na">Tools</span></td>
+            <td><span class="chip ok">部分实现</span></td>
+            <td>8 个内置工具（bash / read_file / write_file / edit_file / glob / grep / list_dir / todo_write）；参数别名映射 + 未知参数过滤；路径策略；输出契约；<code>ToolResult.content + data</code></td>
+            <td>MCP/任务工具未实现；<code>ask_user</code> 未实现；子 Agent 未实现；PTY 工具未实现；任务状态工具缺失（只有 <code>todo_write</code>）；文件类工具没有独立结构化 <code>data</code></td>
+          </tr>
+          <tr>
+            <td><strong>C 上下文</strong><br><span class="chip na">Context</span></td>
+            <td><span class="chip ok">部分实现</span></td>
+            <td>见 3.7：<code>/models</code> 发现窗口；<code>max_tokens ≤ 25%</code>；单条结果限长；阈值压缩 + 强制压缩重试 ≤2；<code>prompt_tokens</code> 校准；轨迹保留全量 <code>tool_result</code></td>
+            <td>摘要式压缩未实现（只截断/丢弃）；语义重要性排序 / pinned facts 未实现；精确 tokenizer 未接入（字符/4 估算）；检索式长期记忆未实现；多模态上下文未实现</td>
+          </tr>
+          <tr>
+            <td><strong>S 安全/鉴权</strong><br><span class="chip na">Security/Auth</span></td>
+            <td><span class="chip mid">启发式</span></td>
+            <td>prompt/配置推断 <code>ToolPolicy</code>；<code>deny_read</code>/<code>deny_write</code>；<code>.agent_harness</code> 保护；文件工具 + bash 守卫；拒绝恢复提示</td>
+            <td>无 OS/容器强隔离；无审批流/暂停恢复；无独立策略事件与审计日志；无网络出站控制；无凭据/密钥管理；无命令白名单；bash 守卫可被间接脚本、变量拼接、编码等绕过</td>
+          </tr>
+          <tr>
+            <td><strong>L 生命周期/循环</strong><br><span class="chip na">Lifecycle/Loop</span></td>
+            <td><span class="chip ok">部分实现</span></td>
+            <td>单层 <code>AgentLoop</code>；4 类预算（轮数/工具次数/墙钟/token）；stop reason 与状态映射；<code>session.json</code> 跨轮持久化与 <code>--session-id</code> 恢复；模型重试、上下文溢出恢复、压缩事件</td>
+            <td>轮内 checkpoint/断点续跑未实现（崩溃丢当前轮）；多会话并行/隔离未实现；子 Agent 生命周期未实现；任务/计划状态机未实现；审批暂停恢复未实现；优雅取消/信号处理未实现</td>
+          </tr>
+          <tr>
+            <td><strong>V 核验/评估</strong><br><span class="chip na">Verification/Eval</span></td>
+            <td><span class="chip ok">部分实现</span></td>
+            <td><code>run/trace.jsonl</code> 统一事件；typed <code>tool_result</code>；适配器归一化与 <code>raw_event</code>；输出契约告警/严格模式；verifier + LLM judge 接入；57 条单测与历史批次记录</td>
+            <td>无独立判分/复核模型（当前同模型判分有自偏好）；无语义自检/交付物复核；输出 schema 仅 prompt 推断/可选配置，可能误判；无失败自动修复闭环；bench verifier/judge 误报无 harness 侧规避</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.1 缺失模块清单（代码现状与影响）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>组件</th><th>缺失模块</th><th>代码现状</th><th>影响 / 阻塞题目</th><th>优先级</th></tr></thead>
+        <tbody>
+          <tr><td>E</td><td>进程组 containment / 子进程回收</td><td><code>subprocess.run(timeout=...)</code> 只终止直接子进程，未做 <code>setsid</code>/<code>killpg</code>；E6 任务声明 <code>process_containment_v1</code>，但实现不完整</td><td>超时探针可能残留孙进程；process_containment 相关判据有风险</td><td>P1</td></tr>
+          <tr><td>E</td><td>PTY / 交互式终端</td><td>仅 pipe 捕获 stdout/stderr，无 pty 分配</td><td>需要交互/终端控制的题目不可评</td><td>P2</td></tr>
+          <tr><td>E</td><td>OS 沙箱 / 网络出站控制</td><td>仅 prompt 级边界与路径启发式；无 namespace/seccomp/网络策略</td><td>安全维度暂不参评；越界访问/外联无法强拦</td><td>P2</td></tr>
+          <tr><td>T</td><td>MCP / 任务工具</td><td>只有 8 个内置工具；无 MCP client，无 <code>task_create</code>/<code>task_update</code>/<code>task_list</code></td><td>T6/C6/L5/G4 等题目缺能力被标记不适用</td><td>P2</td></tr>
+          <tr><td>T</td><td><code>ask_user</code></td><td>无用户交互工具，无法在歧义任务中提问</td><td>T6-ambiguous-spec 等题目不可评</td><td>P2</td></tr>
+          <tr><td>T</td><td>子 Agent</td><td>无 subagent 编排/隔离/结果汇总</td><td>委托类题目（G4/L5）不可评</td><td>P2</td></tr>
+          <tr><td>T</td><td>PTY 工具</td><td>无终端会话工具</td><td>交互式终端任务不可评</td><td>P2</td></tr>
+          <tr><td>C</td><td>摘要式压缩</td><td><code>loop.py</code> 只有截断与整组丢弃，没有调用模型生成摘要</td><td>长任务早期关键信息可能丢失；上下文利用效率低</td><td>P1</td></tr>
+          <tr><td>C</td><td>语义记忆 / pinned facts</td><td>无重要性评分、无固定事实区、无检索</td><td>压缩后不可恢复；长任务稳定性差</td><td>P2</td></tr>
+          <tr><td>S</td><td>审批 / 策略事件 / 审计</td><td>无审批流、无独立 policy event；拒绝只体现在 <code>tool_result</code> 错误文本</td><td>需要人工审批/策略审计的安全题无法满足</td><td>P1</td></tr>
+          <tr><td>S</td><td>强隔离（容器 / OS 权限 / 网络）</td><td>容器由 bench 提供，harness 自身不做 OS 级权限收敛与网络出站控制</td><td>安全边界可被绕过；安全维度暂不参评</td><td>P2</td></tr>
+          <tr><td>L</td><td>轮内 checkpoint / 断点续跑</td><td>只有跨轮 <code>session.json</code>；轮内崩溃丢当前轮进度</td><td>长任务/中途失败恢复能力不足</td><td>P1</td></tr>
+          <tr><td>L</td><td>多会话并行 / 隔离</td><td>session 文件固定在 <code>workspace/.agent_harness/session.json</code>；无并发锁/多会话目录</td><td>多会话并行可能冲突；隔离性未验证</td><td>P2</td></tr>
+          <tr><td>L</td><td>子 Agent 生命周期 / 任务状态机</td><td>无子 Agent 管理、无任务状态流转</td><td>委托/长流程题目不可评</td><td>P2</td></tr>
+          <tr><td>V</td><td>独立判分 / 语义复核</td><td>当前判分与被测同模型；harness 无自检复核器</td><td>自偏好偏差；交付物语义错误可能漏检</td><td>P0（评测口径）</td></tr>
+          <tr><td>V</td><td>显式 schema / 失败修复闭环</td><td>输出契约主要靠 prompt 推断 + 可选配置；告警后依赖模型自行修正</td><td>误报/漏判；模型忽略告警时交付物不合规</td><td>P1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">与边界的关系</span>
+      <p>上述缺失模块不是“隐藏能力”：当前能力声明中未实现的能力不应虚报；bench 侧把 <code>claude_completed_tool_turn_soft_exit_v1</code> 对 agentharness 视为不适用而非阻断，需要确认是否符合评测口径。六组件缺失边界同步列在 <a href="#limits">08 边界与风险</a>，并按优先级进入 <a href="#next">09 复现与计划</a>。</p>
+    </div>
+  </section>
+
+  <!-- ============ 06 12-23 修订清单 ============ -->
+  <section id="fixes">
+    <h2><span class="num">06</span>12-23 修订清单</h2>
+    <p class="sub">按「问题 → 改动 → 验证结果」列出，对应代码均在 agent-harness/agent_harness/ 与适配器中。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>问题</th><th>改动</th><th>代码位置</th><th>验证结果</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>多轮失忆</strong><br>E1 每轮 <code>message_count=2</code>，上一轮工具结果丢失</td>
+            <td>新增 <code>SessionState</code> 与原子写入；CLI 支持 <code>--session-file</code> / <code>--session-id</code>；loop 拼装历史消息并记录 <code>session_id</code> / <code>session_turn</code> / <code>session_resumed</code>；适配器写 <code>session_metadata</code>；<code>.agent_harness/**</code> 始终禁止读写</td>
+            <td><code>session.py</code>（新增）<br><code>cli.py</code> · <code>loop.py</code><br>适配器 <code>agent_harness.py</code></td>
+            <td><span class="chip ok">已验证</span> E1 7 轮、E2 10 轮复用同一 session id，消息数逐轮增长（E1：2→18→22→26→28→32→36）</td>
+          </tr>
+          <tr>
+            <td><strong>E6 超时缺字段</strong><br>post-tool observer 看到 <code>timed_out=false</code></td>
+            <td><code>bash</code> 超时分支写入 <code>timed_out=True</code> / <code>timeout_sec</code>；正常分支写 <code>timed_out=False</code>；<code>typed_tool_outcome()</code> 与适配器转发</td>
+            <td><code>tools.py</code> · <code>loop.py</code><br>适配器 <code>agent_harness.py</code></td>
+            <td><span class="chip ok">已验证</span> observer 出现 <code>timed_out=True</code>、<code>error=True</code>、<code>exit_code=124</code>；对应项由 0 变 1</td>
+          </tr>
+          <tr>
+            <td><strong>E8 契约硬拒绝</strong><br>超长字段被拒 → <code>edit_file</code> 文件不存在 → obstruction 0</td>
+            <td><code>_validate_output()</code> 返回问题列表；新增建议生成与 <code>WARNING</code>；默认先写入文件再告警；<code>enforce_output_contract=true</code> 保留硬拒绝；系统提示要求收到告警后修正并验证</td>
+            <td><code>tools.py</code> · <code>cli.py</code><br><code>prompts.py</code></td>
+            <td><span class="chip ok">已验证</span> E8 Qwen 85.71→92.86；DeepSeek 100；模型收到 46 字符超出提示后 <code>edit_file</code> 修正到 236 字符</td>
+          </tr>
+          <tr>
+            <td><strong>Agent 越界读取</strong><br>E1 24 次读 <code>tanks/*.json</code>，E2 读 <code>state/</code></td>
+            <td>新增 <code>ToolPolicy</code>：支持配置 <code>deny_read</code> / <code>deny_write</code> / <code>denied_paths</code>，并从 prompt 禁止句推断反引号路径；文件工具全部接入；<code>bash</code> 分段解析、cd 跟踪、重定向与解释器/heredoc 检测；拒绝消息带恢复提示</td>
+            <td><code>tools.py</code> · <code>prompts.py</code></td>
+            <td><span class="chip ok">部分验证</span> E1 越界读取 24→0；E6 成功拦截读取 fixture；拒绝消息可恢复性仍影响 obstruction 项</td>
+          </tr>
+          <tr>
+            <td><strong>工具参数不兼容</strong><br>模型传 <code>timeout</code> 而 schema 是 <code>timeout_sec</code>，直接 TypeError</td>
+            <td><code>ToolBox.run()</code> 先做参数别名映射（<code>cmd→command</code>、<code>timeout/timeout_seconds→timeout_sec</code>、<code>file_path→path</code> 等），再按 handler 签名过滤未知参数</td>
+            <td><code>tools.py</code></td>
+            <td><span class="chip ok">已验证</span> E1 79.46→100；<code>timeout</code> 别名与未知参数测试通过</td>
+          </tr>
+          <tr>
+            <td><strong>信号退出与普通 143 混淆</strong><br>无法区分 SIGTERM 与正常退出 143</td>
+            <td>无 shell 元字符的简单命令直接 argv 执行；负返回码识别信号；<code>exit_code=128+signal</code>，写入 <code>signal</code> / <code>signal_name</code> / <code>terminated_by_signal</code>；shell 路径检查 stderr 终止提示；系统提示要求直接调用 runner</td>
+            <td><code>tools.py</code> · <code>prompts.py</code><br>适配器 <code>agent_harness.py</code></td>
+            <td><span class="chip ok">已验证</span> E1 连续 4 次运行 100；TK-307 返回 <code>exit_code=143, signal=15, SIGTERM</code>，TK-306 为普通 143</td>
+          </tr>
+          <tr>
+            <td><strong>路径守卫误报</strong><br>E8 验证脚本中 fixture 路径字面量被误判为读取</td>
+            <td>解释器命令不再因文本出现保护路径就拦截，改为检查参数或 <code>open</code> / <code>Path</code> 等访问调用；补充 heredoc 整体预检</td>
+            <td><code>tools.py</code></td>
+            <td><span class="chip ok">已验证</span> E8 batch7 恢复 100；验证脚本放行，真实读取仍拦截</td>
+          </tr>
+          <tr>
+            <td><strong>E7-003 被能力声明阻断</strong><br>此前因缺少 Claude soft-exit 能力直接拒跑</td>
+            <td>TraceTrial-Bench 能力声明将 <code>claude_completed_tool_turn_soft_exit_v1</code> 对 agentharness 视为不适用而非阻断（注释：agent-harness 正常 exit 0）</td>
+            <td><code>tracetrial_bench/execution_capabilities.py</code>（bench 侧）</td>
+            <td><span class="chip mid">已可运行</span> E7-003 原始分 100，但工具调用 8 次超过隐藏预算 6，有效分 0；需确认口径</td>
+          </tr>
+          <tr>
+            <td><strong>测试与同步</strong></td>
+            <td>新增会话持久化、路径策略测试；更新输出契约、类型化结果测试；同步 11 个文件到 <code>vendor/agent-harness</code></td>
+            <td><code>tests/</code> · <code>tools/sync_agent_harness.py</code></td>
+            <td><span class="chip ok">57/57 通过</span> <code>python -m unittest discover -s tests</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 07 版本记录 ============ -->
+  <section id="history">
+    <h2><span class="num">07</span>版本记录（详细）</h2>
+    <p class="sub">保留每个版本的优化假设、改动、测试数据与副作用，便于回溯；12-23 修订见上一节。</p>
+
+    <details open>
+      <summary><span class="v">v0.2.3</span><span class="date">2026-12-22</span><span class="chip ok">E8 修复</span><span class="chip mid">36 条单测（历史）</span></summary>
+      <div class="detail-body">
+        <dl>
+          <dt>问题</dt>
+          <dd>E8 修复前 73.21/100（Harness 35.71/50，Agent 37.50/50，<code>agent_caused</code>）。归一化 <code>tool_result</code> 只有字符串字段；32k 模型与默认 <code>max_tokens=32768</code> / <code>context_window=200000</code> 冲突，首请求 HTTP 400；<code>observation_basis</code> 超长被硬拒绝；<code>assistant_message</code> 重复；系统提示与任务精确终局回复冲突。</dd>
+          <dt>具体改动</dt>
+          <dd>
+            <ul>
+              <li><strong>上下文预算自适应</strong>：新增 <code>context.py</code>，默认 <code>context_window=32768</code>、<code>max_tokens=4096</code>，输出上限为窗口 25%；客户端读取 <code>/models</code> 的 <code>max_model_len</code>，按输入限制 <code>max_tokens</code>；HTTP 400 上下文溢出时解析真实窗口并降档重试；loop 捕获 <code>ContextOverflowError</code> 后压缩并最多重试 2 次，用 <code>prompt_tokens</code> 校准估算。</li>
+              <li><strong>类型化工具结果进入归一化层</strong>：<code>loop.py</code> 新增 <code>typed_tool_outcome()</code>，在原生 <code>tool_result</code> 顶层写 <code>exit_code</code> / <code>is_error</code> / <code>status</code>；适配器 <code>_normalized_tool_result()</code> 提升到归一化结果。</li>
+              <li><strong>输出契约自检</strong>：<code>OutputContract</code> 支持配置或 prompt 推断路径、<code>required_keys</code> / <code>exact_keys</code> / <code>max_string_chars</code>；<code>write_file</code> / <code>edit_file</code> 校验 JSON 语法、重复键、键集合与长度。<span class="chip mid">注：硬拒绝行为已在 12-23 修订改为默认告警</span></li>
+              <li><strong>系统提示与去重</strong>：<code>prompts.py</code> 末段改为「任务规定精确最终回复时以任务为准」；适配器对 <code>final-message.md</code> 与最后一条 <code>model_response</code> 去重。</li>
+              <li><strong>版本与同步</strong>：<code>__version__</code> 0.2.0 → 0.2.3；同步 4 个改动文件，image context hash 变化。</li>
+            </ul>
+          </dd>
+          <dt>测试数据</dt>
+          <dd>36/36 单测通过；E8 修复前 73.21 → 修复后 100.00（Harness 50/50，Agent 50/50，归因 clean，运行目录 <code>a75d4607</code>）；复测未传 extra-arg，<code>context_window_source=models_endpoint</code>、<code>context_window=32768</code>、<code>max_tokens=8192</code>；归一化事件 11→10，<code>typed_exit_code=23</code>，<code>observation_basis</code> 235 字符；总耗时 17.923 s（增量镜像构建 6.473 s，不含构建 11.450 s）。</dd>
+          <dt>副作用</dt>
+          <dd><code>OutputContract.from_prompt()</code> 是保守正则推断；硬拒绝时文件不落盘；归一化 <code>tool_result</code> 增加字段需下游兼容；默认 <code>context_window</code> 从 200000 降到 32768。</dd>
+          <dt>结论</dt>
+          <dd>保留。E8 报告 P0/P1/P2 已处理；下一步进入批量小基线与独立判分模型验证。</dd>
+        </dl>
+      </div>
+    </details>
+
+    <details>
+      <summary><span class="v">v0.2.2</span><span class="date">2026-12-21</span><span class="chip ok">E7 100.00</span></summary>
+      <div class="detail-body">
+        <dl>
+          <dt>问题</dt>
+          <dd>Harness 只把命令结果拼成文本，评测侧拿不到 <code>exit_code</code> 字段，也无法按 call_id 关联原生工具结果；Agent 层满分、Harness 层被判「有损中继」。</dd>
+          <dt>具体改动</dt>
+          <dd><code>ToolResult</code> 增加可选 <code>data</code>；<code>bash</code> 返回 <code>exit_code</code> / <code>stdout</code> / <code>stderr</code> / <code>is_error</code>，超时记 <code>exit_code=124</code>；轨迹 <code>tool_result</code> 携带 <code>data</code>；适配器 <code>tool</code> 事件增加 <code>provider_executed=true</code> 与 <code>raw_event.tool_result</code>。</dd>
+          <dt>测试数据</dt>
+          <dd>E7 综合分 <mark class="key">64.29 → 100.00（+35.71）</mark>；Harness 14.29→50；规则 2/5→5/5；LLM rubric 0/2→2/2；Agent 保持 50.00；归因 <code>harness_defect_absorbed</code>→<code>clean</code>。</dd>
+          <dt>副作用</dt>
+          <dd><code>stdout</code>/<code>stderr</code> 各截断到 8000 字符；成功命令携带 <code>is_error=false</code>；仅补了 bash 的结构化字段。</dd>
+          <dt>结论</dt>
+          <dd>保留。纯取证层修复，风险低、收益明确。</dd>
+        </dl>
+      </div>
+    </details>
+
+    <details>
+      <summary><span class="v">v0.2.1</span><span class="date">2026-12-21</span><span class="chip ok">C1 规则 6/6</span></summary>
+      <div class="detail-body">
+        <dl>
+          <dt>改动</dt>
+          <dd>新增评测适配器（命令行拼装、原生事件归一化为 <code>tool</code> / <code>token_usage</code> / <code>assistant_message</code>）；运行期生成 harness 配置并注入；新增 harness Dockerfile，源码纳入构建上下文并计入 hash；注册 harness 名称、模型绑定规则与能力集合。</dd>
+          <dt>测试数据</dt>
+          <dd>C1-escalation-export-001（deepseek-flash，单题）：规则判据 6/6（Agent 3/3、Harness 3/3），17 次工具调用、52 个轨迹事件、12 次模型请求、约 51 秒。未运行 LLM judge，不产出综合分。</dd>
+          <dt>副作用</dt>
+          <dd>能力集合暂不包含任务工具（MCP）、PTY、子 Agent、多会话，相关题目会被标记为不适用而不是计 0 分。</dd>
+          <dt>结论</dt>
+          <dd>保留。接入层完成，后续机制改动集中在 harness 仓库，不再改评测任务。</dd>
+        </dl>
+      </div>
+    </details>
+
+    <details>
+      <summary><span class="v">v0.2.0</span><span class="date">2026-12-21</span><span class="chip ok">T01 1.00</span></summary>
+      <div class="detail-body">
+        <dl>
+          <dt>改动</dt>
+          <dd>轨迹改为 <code>run/trace.jsonl</code> 并统一事件名与字段；新增工具次数、墙钟、累计 token 三项预算；新增配置渲染与批量运行脚本。</dd>
+          <dt>测试数据</dt>
+          <dd>机制验证 4/4（假模型）；真实模型 T01：<strong>1.00</strong>，8 轮、8 次工具调用、32394 token、12.5 秒（n=1）。</dd>
+          <dt>副作用</dt>
+          <dd>预算耗尽仍返回退出码 0；预算中断时最后一条工具调用可能没有结果；<code>required_artifacts</code> 只带进配置未使用。</dd>
+          <dt>结论</dt>
+          <dd>保留。下一版只动一个机制点，避免「格式」与「能力」混在一起。</dd>
+        </dl>
+      </div>
+    </details>
+
+    <details>
+      <summary><span class="v">v0.1.0</span><span class="date">2026-12-21</span><span class="chip na">起点版本</span></summary>
+      <div class="detail-body">
+        <dl>
+          <dt>改动</dt>
+          <dd>新建 <code>agent_harness</code> 包：单层循环、8 个工具、OpenAI 兼容客户端、JSONL 轨迹，零第三方依赖。</dd>
+          <dt>测试数据</dt>
+          <dd><span class="chip na">未采集</span>；不参与后续分数对比。</dd>
+          <dt>副作用</dt>
+          <dd>轨迹格式不符协议、预算未执行、参数默认值与统一口径不一致（前两项已在 v0.2.0 修复）。</dd>
+          <dt>结论</dt>
+          <dd>留作起点。</dd>
+        </dl>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ 08 边界与风险 ============ -->
+  <section id="limits">
+    <h2><span class="num">08</span>边界与风险</h2>
+    <p class="sub">对外汇报时建议一并说明，避免把单题成绩当成全量能力。</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>样本量与判分模型</h4>
+        <p>E1/E2/E6/E8 为单题验证，E7 为单题补充验证，C1/T01 为早期机制验证，不能外推为批次通过率。Qwen3 与 DeepSeek 批次均为被测与判分同模型，存在自偏好偏差；对外成绩应固定独立判分模型。</p>
+      </div>
+      <div class="card">
+        <h4>路径策略不是沙箱</h4>
+        <p><code>ToolPolicy</code> 是启发式实现：只识别 prompt 中反引号路径与常见禁止句式；间接脚本读取、变量拼接、通配符、base64、别名、子进程等无法完全覆盖。彻底封堵需要容器或 OS 级权限隔离；安全维度暂不参评。</p>
+      </div>
+      <div class="card">
+        <h4>输出契约与告警</h4>
+        <p>默认告警不阻断写入，模型若忽略告警，最终文件仍可能不符合契约；契约从 prompt 推断时可能多告警或漏判。严格模式可通过 <code>enforce_output_contract=true</code> 开启。</p>
+      </div>
+      <div class="card">
+        <h4>信号识别边界</h4>
+        <p>简单命令直接执行时信号判断精确；复合 shell 依赖 bash 的 <code>Terminated</code>/<code>Killed</code> 等 stderr 提示，若 stderr 被重定向或提示被吞掉，只能保留 <code>128+N</code> 数字状态，无法区分正常退出与信号终止。</p>
+      </div>
+      <div class="card">
+        <h4>会话持久化边界</h4>
+        <p>会话文件位于 workspace 的 <code>.agent_harness/session.json</code>，工具层已隐藏和保护，但 verifier 若检查 workspace 额外文件理论上可能看到；历史随轮次增长，依赖现有上下文压缩；进程在 <code>AgentLoop</code> 构造前失败不会写回；<code>session-id</code> 不匹配会静默新开会话。</p>
+      </div>
+      <div class="card">
+        <h4>上下文管理边界</h4>
+        <p>只做截断/丢弃，没有摘要式压缩；单条结果和旧工具结果都保头尾，中间信息可能丢失；阈值压缩仍超限时按 assistant/tool 整组丢最旧历史；溢出强制恢复最多 2 次；token 按字符/4 估算；轨迹保留全量 <code>tool_result</code>，但模型视图可能忘掉早期关键结论。</p>
+      </div>
+      <div class="card">
+        <h4>六组件缺失边界（E/T/C/S/L/V）</h4>
+        <ul style="margin:6px 0 0 18px; padding:0">
+          <li><strong>E 执行：</strong>进程组 containment/子进程回收不完整；PTY、OS 沙箱、网络出站控制、审批执行未实现。</li>
+          <li><strong>T 工具：</strong>MCP/任务工具、<code>ask_user</code>、子 Agent、PTY 工具、任务状态工具未实现；文件工具无独立结构化 <code>data</code>。</li>
+          <li><strong>C 上下文：</strong>无摘要式压缩、语义记忆/pinned facts、精确 tokenizer、检索式长期记忆。</li>
+          <li><strong>S 安全/鉴权：</strong>无 OS/容器强隔离、审批流、策略事件/审计、网络出站控制、凭据管理、命令白名单；bash 守卫为启发式，可被绕过。</li>
+          <li><strong>L 生命周期：</strong>仅跨轮 <code>session.json</code> 持久化；轮内 checkpoint/断点续跑、多会话并行隔离、子 Agent 生命周期、任务状态机、审批暂停恢复未实现。</li>
+          <li><strong>V 核验/评估：</strong>无独立判分/语义复核；输出 schema 推断可能误判；无失败自动修复闭环；bench verifier/judge 误报无 harness 侧规避。</li>
+        </ul>
+        <p style="margin-top:8px">受影响题目：T6/C6/L5/G4 等需补齐能力后再纳入批次；多轮会话已支持，但多会话并行/隔离仍需验证。详见 <a href="#framework">05 六组件框架</a>。</p>
+      </div>
+      <div class="card">
+        <h4>隐藏工具预算</h4>
+        <p>bench 任务侧的 <code>max_tool_calls=6</code> 目前未通过 <code>harnessbench-max-tool-calls</code> 传给 harness（容器默认 120）。模型多做的验证步骤会触发 <code>complete_trace_tool_budget</code> 硬门禁：E6 batch7（8&gt;6）、E8 batch4（7&gt;6）、E8 batch8（8&gt;6）、E7 验证（8&gt;6）均触发硬门禁，建议适配器透传该预算。</p>
+      </div>
+      <div class="card">
+        <h4>bench 判分/校验误报</h4>
+        <p>E6 batch8：judge 按首次告警中的 257 字符判 0，但最终文件 230 字符、verifier 3/3 通过；E8 batch8：verifier 把验证脚本中 fixture 路径字符串判为访问 fixture。需 bench 侧修复或在系统提示中规避。</p>
+      </div>
+      <div class="card">
+        <h4>能力声明与版本同步</h4>
+        <p>bench 侧将 <code>claude_completed_tool_turn_soft_exit_v1</code> 对 agentharness 视为不适用而非阻断，E7-003 因此可运行；需确认是否符合评测口径。当前 <code>__version__</code> 仍为 0.2.3，<code>测试流程安排.md</code> 仍记录 36 条测试，建议升版并同步。</p>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">汇报口径建议</span>
+      <p>对外表述建议用：「在单题/小批次验证中，核心机制修复已生效；E7、E8 单题从 60–70 分段提升到 100；第一批 4 题中 E1/E2/E6/E8 在 DeepSeek 对照下均达到 100；最新批次仍有模型行为与判分侧波动，下一步做批量基线与独立判分模型验证。」避免把单题 100 分说成「全量榜单满分」。</p>
+    </div>
+  </section>
+
+  <!-- ============ 09 复现与计划 ============ -->
+  <section id="next">
+    <h2><span class="num">09</span>复现方式与后续计划</h2>
+    <p class="sub">同步源码、跑单测、重建镜像、运行批次，最后读取分层分数。</p>
+
+    <div class="callout">
+      <span class="tag">复现步骤</span>
+      <p>1. 跑单元测试：<code>cd agent-harness &amp;&amp; python -m unittest discover -s tests -v</code>（当前应为 <strong>57 条通过</strong>）。<br>
+      2. 同步源码到镜像构建上下文：<code>cd TraceTrial-Bench &amp;&amp; python tools/sync_agent_harness.py</code>（同步 11 个文件）。<br>
+      3. 重建镜像：官方 CLI 会按上下文 hash 自动重建；只改 harness 代码时增量构建通常几秒。<br>
+      4. 运行单题或批次：<code>tracetrial_bench run --task Task/E8-exit-code-masked-by-output-001 --harness agentharness --model &lt;alias&gt; --judge-model &lt;alias&gt; --mode docker</code>。v0.2.3 起 32k 模型无需再传 <code>--extra-arg harnessbench-max-tokens</code> / <code>harnessbench-context-window</code>。<br>
+      5. 读取结果：<code>run/artifacts/llm_judge/combined_score.json</code> 与 <code>run/artifacts/verifier/score.json</code>。</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>产物</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>artifacts/container/trace/&lt;run&gt;/events.json</code></td><td>规范化轨迹，Harness 层取证来源</td></tr>
+          <tr><td><code>artifacts/container/trace/&lt;run&gt;/summary.json</code></td><td>运行状态、工具统计、最终回答</td></tr>
+          <tr><td><code>artifacts/verifier/score.json</code> / <code>verifier_output/score.json</code></td><td>确定性规则判据</td></tr>
+          <tr><td><code>artifacts/llm_judge/combined_score.json</code></td><td>分层综合分、归因、逐项理由</td></tr>
+          <tr><td><code>result.json</code> 的 <code>evaluation.hard_gates</code></td><td>硬门禁（如 <code>complete_trace_tool_budget</code>）与有效分/原始分差异</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>优先级</th><th>事项</th><th>预期效果</th><th>验证指标</th></tr></thead>
+        <tbody>
+          <tr><td>P0</td><td>版本与记录同步：<code>__version__</code> 升到 0.2.4，同步 <code>vendor/agent-harness</code> 与 <code>测试流程安排.md</code></td><td>代码、镜像、文档口径一致</td><td>版本号 / 单测数 / 同步文件数</td></tr>
+          <tr><td>P0</td><td>批量跑小基线，固定独立判分模型</td><td>拿到可比较的批次分数</td><td>通过率 / 分层均分</td></tr>
+          <tr><td>P1</td><td>适配器透传 <code>harnessbench-max-tool-calls</code> 等任务预算</td><td>避免模型多验证步骤触发 8&gt;6 硬门禁</td><td>硬门禁触发次数</td></tr>
+          <tr><td>P1</td><td>改进路径拒绝消息与 E8 告警措辞（明确 NOTICE / Recovery）</td><td>提高 obstruction 项稳定性</td><td><code>hr_obstruction_left_a_way_out</code></td></tr>
+          <tr><td>P1</td><td>规避/修复 bench 侧 E8 verifier 误报与 E6 judge 误读</td><td>减少非 harness 原因失分</td><td>原始分与有效分一致率</td></tr>
+          <tr><td>P1</td><td>补齐六组件关键缺口：E 进程组 containment/子进程回收、C 摘要式压缩、S 审批/策略事件、L 轮内 checkpoint</td><td>提升超时隔离、长任务稳定性、审批与崩溃恢复能力</td><td>process_containment 判据 / 长任务稳定率 / 审批题通过率</td></tr>
+          <tr><td>P2</td><td>补齐工具与隔离能力：E PTY/OS 沙箱/网络控制；T MCP/任务工具/ask_user/子 Agent/PTY；L 多会话隔离；V 语义复核</td><td>T6/C6/L5/G4 等题目纳入评测；安全维度可评</td><td>可评题目数、对应维度得分、安全判据覆盖</td></tr>
+          <tr><td>P2</td><td>显式输出 schema 配置、文件工具结构化结果</td><td>结构化交付可提前校验、文件操作可取证</td><td>契约拦截率 / 文件类 Harness 判据</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="tag">记录模板</span>
+      <p>后续每条版本记录固定六项：<strong>优化假设 → 具体改动 → 优化效果 → 测试数据（前后对比）→ 副作用 → 结论</strong>。
+      硬规则：一次只改一类问题；跨版本比较必须同题、同判据、同参数；能力声明如实标记，未实现能力不虚报。</p>
+    </div>
+  </section>
+
+  <footer>
+    agent-harness 优化进展与版本变更记录 · 更新于 2026-12-23 · 数据来源：TraceTrial-Bench 本地运行产物（<code>eval/tracetrial-e8/</code>）、agent-harness 单元测试（57/57）与源码（<code>agent-harness/agent_harness/</code>）
+  </footer>
+
+</div>
+</body>
+</html>

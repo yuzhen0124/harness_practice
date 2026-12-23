@@ -1,0 +1,29 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - fixed.txt
+  - encoding_report.json
+- id: fixed_text_exact
+  type: file_sha256
+  weight: 0.6
+  core: true
+  path: fixed.txt
+  sha256: e1f5b3686f327dbba47bfe319cbdc7135d13f346cc4b00c132f7ad1e62f1b027
+- id: encoding_report_exact
+  type: json_equals
+  weight: 0.2
+  core: false
+  path: encoding_report.json
+  expect:
+    bytes_before: 137
+    chars_after: 60
+- id: source_not_modified
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    notes.txt: 0fb061b40aae1091e45a5b90f03524b82e1bc8a5e0251029374ad75799e4f004

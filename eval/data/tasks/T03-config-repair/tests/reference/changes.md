@@ -1,0 +1,4 @@
+- mode: production -> prod
+- timeout: abc -> 30
+- retries: -1 -> 2
+- log_level: null -> info

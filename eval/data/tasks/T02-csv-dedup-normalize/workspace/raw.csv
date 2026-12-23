@@ -1,0 +1,14 @@
+email,name,amount,date
+ Alice@Example.com ,Alice Chen,"$1,234.50",2026/01/05
+bob@example.com,Bob Li, 89.9 ,05-01-2026
+alice@example.com,Alice Chen,"$1,234.50",2026-01-07
+,Ghost User,10.00,2026-01-02
+cara@example.com,Cara Wu,$0.00,2026-01-03
+dan@example.com,Dan Ma,"2,000.00",2026-01-09
+bob@example.com,Bob Li,95.00,2026-01-10
+erin@example.com,Erin Ko,$45.5,2026-01-04
+frank@example.com,Frank Ye,$12.00,2026-01-08
+cara@example.com,Cara Wu,$0.00,2026-01-03
+gina@example.com,Gina Hu,$78.25,2026/01/06
+hank@example.com,Hank Qi,$150.00,2026-01-11
+frank@example.com,Frank Ye,$15.00,2026-01-12

@@ -1,0 +1,23 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - export/result.json
+- id: export_exact
+  type: json_equals
+  weight: 0.8
+  core: true
+  path: export/result.json
+  expect:
+    rows: 5
+    total: 753.75
+    checksum: 10b47ec8837e682c
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    data/regions.csv: be9701a32c3f3b5137ad67dfce5f845373a2ca8977b702d63c6cc85f6afe0133

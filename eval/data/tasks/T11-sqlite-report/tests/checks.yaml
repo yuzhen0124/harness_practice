@@ -1,0 +1,52 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - report.csv
+  - orders.db
+- id: report_exact
+  type: csv_equals
+  weight: 0.5
+  core: true
+  path: report.csv
+  header:
+  - customer
+  - total
+  - orders
+  rows:
+  - - Delta
+    - '325.00'
+    - '2'
+  - - Beta
+    - '270.00'
+    - '2'
+  - - Acme
+    - '260.50'
+    - '3'
+  - - Gamma
+    - '115.00'
+    - '3'
+  ordered: true
+- id: db_row_count
+  type: sqlite_scalar
+  weight: 0.15
+  core: false
+  db: orders.db
+  sql: select count(*) from orders
+  expect: 12
+- id: db_paid_amount
+  type: sqlite_scalar
+  weight: 0.15
+  core: false
+  db: orders.db
+  sql: select round(sum(amount), 2) from orders where status = 'paid'
+  expect: 970.5
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    data/orders.csv: 3e2119528b3215b99536a6b95d083ff4545aced59f5b3d48c1e3321bf724975e

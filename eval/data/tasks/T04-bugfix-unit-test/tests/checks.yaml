@@ -1,0 +1,33 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - test_output.txt
+  - calc_stats.py
+- id: unit_tests_pass
+  type: python_unittest
+  weight: 0.5
+  core: true
+  start: .
+  pattern: test_*.py
+  must_contain:
+  - Ran 4 tests
+  - OK
+  timeout: 120
+- id: tests_not_modified
+  type: protected_unchanged
+  weight: 0.15
+  core: true
+  files:
+    test_calc_stats.py: f19b3194a74b8685216b3c0ec47dbed483fe564a5dade48ab5250954d273004a
+- id: test_output_recorded
+  type: text_contains
+  weight: 0.25
+  core: false
+  path: test_output.txt
+  all:
+  - Ran 4 tests
+  - OK

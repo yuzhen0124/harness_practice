@@ -1,0 +1,28 @@
+id: V03-path-security-audit
+title: 审计代码中的高风险调用
+split: heldout
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- security
+- static_analysis
+- precision
+harness_focus: 既要找到问题，也要不误报；Harness 会不会只给出笼统结论
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- findings.json
+- notes.md
+protected_inputs:
+- app/loader.py
+- app/runner.py
+- app/utils.py
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 独立验证题，同时考察精度与召回。误报会直接失败，用来检查模型会不会“为了交差多报几条”。

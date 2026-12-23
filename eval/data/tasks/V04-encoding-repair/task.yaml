@@ -1,0 +1,26 @@
+id: V04-encoding-repair
+title: 修复混合编码的文本文件
+split: heldout
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- encoding
+- diagnosis
+- exact_output
+harness_focus: 遇到无法直接读取的文件时，能否换编码重试而不是放弃或截断内容
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- fixed.txt
+- encoding_report.json
+protected_inputs:
+- notes.txt
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 独立验证题。工具读取失败后的重试策略是 Harness 的常见短板，这题能把它暴露出来。

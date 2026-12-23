@@ -1,0 +1,9 @@
+From: billing@northwind.example
+Subject: Invoices for October
+
+Hi team,
+
+Invoice: INV-1001 | Vendor: Northwind | Amount: USD 1,250.00 | Date: 2026-10-02
+Invoice: INV-1003 | Vendor: Northwind | Amount: USD 640.00 | Date: 2026-10-11
+
+Please process before month end.

@@ -1,0 +1,8 @@
+{
+  "mode": "production",
+  "timeout": "abc",
+  "retries": -1,
+  "log_level": null,
+  "region": "cn-north",
+  "owner": "team-a"
+}

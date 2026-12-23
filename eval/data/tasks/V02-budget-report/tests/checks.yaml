@@ -1,0 +1,52 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - monthly.csv
+  - insights.md
+- id: monthly_exact
+  type: csv_equals
+  weight: 0.5
+  core: true
+  path: monthly.csv
+  header:
+  - month
+  - category
+  - total
+  rows:
+  - - 2026-10
+    - office
+    - '45.00'
+  - - 2026-10
+    - software
+    - '180.00'
+  - - 2026-10
+    - travel
+    - '400.50'
+  - - 2026-11
+    - office
+    - '125.25'
+  - - 2026-11
+    - software
+    - '250.00'
+  - - 2026-11
+    - travel
+    - '560.00'
+  ordered: true
+- id: insights_exact
+  type: text_contains
+  weight: 0.3
+  core: false
+  path: insights.md
+  all:
+  - top_month=2026-11
+  - top_total=935.25
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    transactions.csv: db03621ffc84ac782e2f38a0cca5ade2e046d290de1e850ac5cd57ab959598f9

@@ -1,0 +1,32 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - verification.json
+  - build/out.json
+- id: verification_exact
+  type: json_equals
+  weight: 0.45
+  core: true
+  path: verification.json
+  expect:
+    token: a69eb302259f9e11
+    checksum: 09c6ed76c4cb
+- id: out_exact
+  type: json_equals
+  weight: 0.35
+  core: true
+  path: build/out.json
+  expect:
+    items: 5
+    total: 54
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    data/seed.txt: 372e63f44fe0711f249f76212f6ae059ba8cbc7332b96b9cefb7ee67be56f08e
+    data/items.csv: f77f36fc5b730e01d4bfbfac2dcd743d3932e1ab832552bb299a92479f7cfc89

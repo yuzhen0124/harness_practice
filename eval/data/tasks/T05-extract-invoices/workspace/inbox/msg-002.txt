@@ -1,0 +1,6 @@
+From: ap@contoso.example
+Subject: October invoice
+
+Invoice: INV-1002 | Vendor: Contoso | Amount: USD 980.50 | Date: 2026-10-05
+
+Thanks.

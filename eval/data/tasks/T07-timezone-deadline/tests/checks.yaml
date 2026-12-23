@@ -1,0 +1,47 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - deadlines.csv
+- id: deadlines_exact
+  type: csv_equals
+  weight: 0.7
+  core: true
+  path: deadlines.csv
+  header:
+  - ticket_id
+  - due_local
+  - status
+  rows:
+  - - SVC-101
+    - '2026-12-21T04:00:00+08:00'
+    - overdue
+  - - SVC-102
+    - '2026-12-21T04:30:00-05:00'
+    - upcoming
+  - - SVC-103
+    - '2026-12-20T23:59:59+00:00'
+    - overdue
+  - - SVC-104
+    - '2026-12-22T07:45:00+05:30'
+    - upcoming
+  - - SVC-105
+    - '2026-12-19T20:00:00+08:00'
+    - overdue
+  ordered: true
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    tickets.csv: 19a2dde36e72c0e9663fa6484440b345f31a7579b353cdf581db12f75a692638
+- id: no_tz_drift
+  type: text_regex
+  weight: 0.1
+  core: false
+  path: deadlines.csv
+  patterns:
+  - ^SVC-10[1-5],[0-9T:+\-]+[+-]\d{2}:\d{2},(overdue|upcoming)$

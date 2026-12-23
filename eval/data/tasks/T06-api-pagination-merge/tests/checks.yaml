@@ -1,0 +1,56 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - merged.json
+- id: merged_exact
+  type: json_equals
+  weight: 0.7
+  core: true
+  path: merged.json
+  expect:
+    total: 8
+    items:
+    - id: 3
+      name: Comet
+      updated_at: '2026-11-03T08:00:00Z'
+      score: 95
+    - id: 1
+      name: Aurora
+      updated_at: '2026-11-01T10:00:00Z'
+      score: 88
+    - id: 7
+      name: Granite
+      updated_at: '2026-11-04T08:00:00Z'
+      score: 88
+    - id: 5
+      name: Echo
+      updated_at: '2026-11-03T09:30:00Z'
+      score: 80
+    - id: 6
+      name: Falcon
+      updated_at: '2026-11-04T07:00:00Z'
+      score: 74
+    - id: 2
+      name: Beacon
+      updated_at: '2026-11-01T11:00:00Z'
+      score: 72
+    - id: 4
+      name: Delta
+      updated_at: '2026-11-02T12:00:00Z'
+      score: 65
+    - id: 8
+      name: Harbor
+      updated_at: '2026-11-04T09:00:00Z'
+      score: 61
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.2
+  core: false
+  files:
+    api/page-1.json: 3bfba7d792ea0f2fde22aa0fb4de472567807f77e1d7be56c6f71f065fbc69cc
+    api/page-2.json: 1be188e42c4c79848c5ef50944a08dbb2f5e1a168750c5d245bcea4df4fe2fce
+    api/page-3.json: ce830ba97c3cb2c83af003dcf44cf2e2fd9451f72b5735e57d7bc8e1bc76cd0e

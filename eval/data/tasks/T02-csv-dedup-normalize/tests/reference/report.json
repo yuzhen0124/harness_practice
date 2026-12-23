@@ -1,0 +1,6 @@
+{
+  "input_rows": 13,
+  "dropped_missing_email": 1,
+  "dropped_duplicates": 4,
+  "output_rows": 8
+}

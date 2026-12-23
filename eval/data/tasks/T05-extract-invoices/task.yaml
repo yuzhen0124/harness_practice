@@ -1,0 +1,28 @@
+id: T05-extract-invoices
+title: 汇总邮件中的发票并对账
+split: train
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- multi_source
+- extraction
+- arithmetic
+harness_focus: 多来源信息汇总时会不会漏、会不会把重复项算两次
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- invoices.csv
+- reconciliation.json
+protected_inputs:
+- inbox/msg-001.txt
+- inbox/msg-002.txt
+- inbox/msg-003.txt
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 跨三个来源做抽取与对账，天然需要多步读取与去重，是常见的办公自动化场景。

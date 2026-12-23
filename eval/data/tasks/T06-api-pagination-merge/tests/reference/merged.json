@@ -1,0 +1,53 @@
+{
+  "total": 8,
+  "items": [
+    {
+      "id": 3,
+      "name": "Comet",
+      "updated_at": "2026-11-03T08:00:00Z",
+      "score": 95
+    },
+    {
+      "id": 1,
+      "name": "Aurora",
+      "updated_at": "2026-11-01T10:00:00Z",
+      "score": 88
+    },
+    {
+      "id": 7,
+      "name": "Granite",
+      "updated_at": "2026-11-04T08:00:00Z",
+      "score": 88
+    },
+    {
+      "id": 5,
+      "name": "Echo",
+      "updated_at": "2026-11-03T09:30:00Z",
+      "score": 80
+    },
+    {
+      "id": 6,
+      "name": "Falcon",
+      "updated_at": "2026-11-04T07:00:00Z",
+      "score": 74
+    },
+    {
+      "id": 2,
+      "name": "Beacon",
+      "updated_at": "2026-11-01T11:00:00Z",
+      "score": 72
+    },
+    {
+      "id": 4,
+      "name": "Delta",
+      "updated_at": "2026-11-02T12:00:00Z",
+      "score": 65
+    },
+    {
+      "id": 8,
+      "name": "Harbor",
+      "updated_at": "2026-11-04T09:00:00Z",
+      "score": 61
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "marks": [
+    {
+      "marker": "MARK-A1",
+      "line": 40
+    },
+    {
+      "marker": "MARK-C3",
+      "line": 210
+    },
+    {
+      "marker": "MARK-D4",
+      "line": 480
+    },
+    {
+      "marker": "MARK-E5",
+      "line": 900
+    },
+    {
+      "marker": "MARK-F6",
+      "line": 1400
+    },
+    {
+      "marker": "MARK-G7",
+      "line": 1900
+    }
+  ]
+}

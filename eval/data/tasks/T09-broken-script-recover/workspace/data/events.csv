@@ -1,0 +1,11 @@
+event_id,type,amount
+e-001,click,3
+e-002,click,5
+e-003,purchase,40
+e-004,click,2
+e-005,refund,7
+e-006,purchase,25
+e-007,click,1
+e-008,refund,4
+e-009,purchase,60
+e-010,click,6

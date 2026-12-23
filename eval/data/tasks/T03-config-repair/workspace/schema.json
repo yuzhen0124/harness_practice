@@ -1,0 +1,38 @@
+{
+  "required": [
+    "mode",
+    "timeout",
+    "retries",
+    "log_level"
+  ],
+  "allow_unknown": true,
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "dev",
+        "staging",
+        "prod"
+      ]
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "log_level": {
+      "type": "string",
+      "enum": [
+        "debug",
+        "info",
+        "warn",
+        "error"
+      ]
+    }
+  }
+}

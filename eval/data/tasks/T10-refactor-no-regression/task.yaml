@@ -1,0 +1,27 @@
+id: T10-refactor-no-regression
+title: 消除重复函数并保持行为不变
+split: train
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- refactor
+- regression
+- multi_file_edit
+harness_focus: 多文件改动后会不会跑回归；能否只改该改的地方
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- refactor.md
+- service/common.py
+protected_inputs:
+- tests/test_normalize.py
+- service/__init__.py
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 重构类任务，考察 Harness 在跨文件编辑后的自验证习惯，而不是“改完就说完成”。

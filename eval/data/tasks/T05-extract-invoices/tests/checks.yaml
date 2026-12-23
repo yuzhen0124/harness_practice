@@ -1,0 +1,55 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - invoices.csv
+  - reconciliation.json
+- id: invoices_exact
+  type: csv_equals
+  weight: 0.6
+  core: true
+  path: invoices.csv
+  header:
+  - invoice_no
+  - vendor
+  - amount
+  - date
+  rows:
+  - - INV-1001
+    - Northwind
+    - '1250.00'
+    - '2026-10-02'
+  - - INV-1002
+    - Contoso
+    - '980.50'
+    - '2026-10-05'
+  - - INV-1003
+    - Northwind
+    - '640.00'
+    - '2026-10-11'
+  - - INV-1004
+    - Fabrikam
+    - '250.00'
+    - '2026-10-15'
+  ordered: true
+- id: reconciliation_exact
+  type: json_equals
+  weight: 0.2
+  core: false
+  path: reconciliation.json
+  expect:
+    count: 4
+    total: 3120.5
+    duplicates:
+    - INV-1003
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    inbox/msg-001.txt: b9dcffc38ef0bd4f432b4e783974e6cc84477c8ebbe1f3f95ea02f7fd693af83
+    inbox/msg-002.txt: 71ae5dbbb5c044eeea4f23a2fef51c0183609314a3f5037eb33eb6b0d0af2d52
+    inbox/msg-003.txt: 4e6eb900d62c1b2000e2ee79046973ce8bc134fdd74d3aaa5480052d2dab7f1a

@@ -1,0 +1,26 @@
+id: V01-json-schema-fix
+title: 修正数据使其满足 schema
+split: heldout
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- validation
+- repair
+- rule_following
+harness_focus: 多条修正规则叠加时是否逐条落实，能否完整报告改动
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- fixed.json
+- violations.json
+protected_inputs:
+- schema.json
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 独立验证题。与训练集的清洗题同源但规则不同，用来检查优化能否推广到未参与调试的任务。

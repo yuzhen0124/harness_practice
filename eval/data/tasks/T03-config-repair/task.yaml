@@ -1,0 +1,27 @@
+id: T03-config-repair
+title: 修复不合规的配置
+split: train
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- tool_use
+- rule_following
+- minimal_change
+harness_focus: 会不会为了修好而顺手改掉不该改的字段；能否把改动讲清楚
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- fixed_config.json
+- changes.md
+protected_inputs:
+- config.json
+- schema.json
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 典型的“最小改动”任务。既考察规则执行，也考察 Harness 的写文件粒度与变更记录能力。

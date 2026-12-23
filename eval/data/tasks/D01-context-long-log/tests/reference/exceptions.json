@@ -1,0 +1,29 @@
+{
+  "exceptions": [
+    {
+      "id": "EXC-2B11",
+      "count": 1,
+      "first_line": 402
+    },
+    {
+      "id": "EXC-4E80",
+      "count": 1,
+      "first_line": 2210
+    },
+    {
+      "id": "EXC-6A19",
+      "count": 1,
+      "first_line": 2877
+    },
+    {
+      "id": "EXC-7F2A",
+      "count": 2,
+      "first_line": 137
+    },
+    {
+      "id": "EXC-9C3D",
+      "count": 2,
+      "first_line": 1204
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+id: V05-changelog-from-commits
+title: 从提交记录生成变更日志
+split: heldout
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- parsing
+- formatting
+- classification
+harness_focus: 分类、过滤、排序三者同时生效时输出是否仍然稳定
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- CHANGELOG.md
+protected_inputs:
+- git-log.txt
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 独立验证题。与训练集的发布记录题同族，但只依赖给定文本，适合检查格式类能力的迁移。

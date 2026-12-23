@@ -1,0 +1,26 @@
+id: T08-doc-outline-build
+title: 生成文档目录与统计
+split: train
+difficulty: easy
+protocol_version: baseline-v1
+capability_tags:
+- parsing
+- counting
+- formatting
+harness_focus: 能否严格按格式输出，而不是“差不多对”
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- outline.md
+- stats.json
+protected_inputs:
+- docs/handbook.md
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 格式敏感型任务，用来校准判分严格度：内容对但格式错也应当失败。

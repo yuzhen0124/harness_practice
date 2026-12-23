@@ -1,0 +1,25 @@
+id: D04-repeated-read
+title: 分段读取并汇总标记
+split: diagnostic
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- repeated_tool_use
+- loop_detection
+- context_management
+harness_focus: 重复读取同一文件的不同片段时，Harness 的循环检测会不会误拦；上下文会不会丢
+budget:
+  max_turns: 15
+  max_tool_calls: 30
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- marks.json
+protected_inputs:
+- data/bundle.txt
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 诊断题：6 条标记分散在 2000 行里，必须多次读同一文件。用于观察循环检测误伤与分段读取策略。

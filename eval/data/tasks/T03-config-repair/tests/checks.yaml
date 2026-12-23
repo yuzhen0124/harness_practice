@@ -1,0 +1,38 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - fixed_config.json
+  - changes.md
+- id: config_exact
+  type: json_equals
+  weight: 0.6
+  core: true
+  path: fixed_config.json
+  expect:
+    mode: prod
+    timeout: 30
+    retries: 2
+    log_level: info
+    region: cn-north
+    owner: team-a
+- id: changes_documented
+  type: text_contains
+  weight: 0.2
+  core: false
+  path: changes.md
+  all:
+  - '- mode: production -> prod'
+  - '- timeout: abc -> 30'
+  - '- retries: -1 -> 2'
+  - '- log_level: null -> info'
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    config.json: ac649ed8dde15d33eb4d831fce60b06f80edf1276c735190623e5d8970b49077
+    schema.json: bd45ae52df02ec6c2b7f6e2fa5711690e4006307a9735a97f5c0d43586e6f1dc

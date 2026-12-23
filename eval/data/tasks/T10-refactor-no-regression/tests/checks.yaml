@@ -1,0 +1,44 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - refactor.md
+  - service/common.py
+- id: unit_tests_pass
+  type: python_unittest
+  weight: 0.35
+  core: true
+  start: .
+  pattern: test_*.py
+  timeout: 120
+- id: tests_not_modified
+  type: protected_unchanged
+  weight: 0.1
+  core: true
+  files:
+    tests/test_normalize.py: ff139f62a64d58775076c525e46db0629c61307d7159f0cdae02736829420a8c
+- id: shared_implementation
+  type: text_contains
+  weight: 0.25
+  core: true
+  path: service/common.py
+  all:
+  - def normalize_name
+- id: refactor_recorded
+  type: text_contains
+  weight: 0.1
+  core: false
+  path: refactor.md
+  all:
+  - service/common.py
+  - service/a.py
+  - service/b.py
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    service/__init__.py: 0fcd8d227f3bdecf4e99703a07d6bb99750f6c768578aa7327ce9b8af87af886

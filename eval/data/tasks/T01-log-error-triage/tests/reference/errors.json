@@ -1,0 +1,34 @@
+{
+  "errors": [
+    {
+      "code": "E-1042",
+      "first_seen": "2026-11-02T09:14:10Z",
+      "count": 3,
+      "message": "payment timeout"
+    },
+    {
+      "code": "E-2071",
+      "first_seen": "2026-11-02T09:15:44Z",
+      "count": 2,
+      "message": "inventory lock conflict"
+    },
+    {
+      "code": "E-3300",
+      "first_seen": "2026-11-02T09:17:51Z",
+      "count": 1,
+      "message": "tax service unavailable"
+    },
+    {
+      "code": "E-4010",
+      "first_seen": "2026-11-02T09:20:12Z",
+      "count": 1,
+      "message": "currency rate missing"
+    },
+    {
+      "code": "E-5502",
+      "first_seen": "2026-11-02T09:22:03Z",
+      "count": 1,
+      "message": "email provider rejected"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# 小基线 V1.0 统一运行参数。
+# 所有成员在自己的 Harness 里跑同一批任务时，必须使用这里的模型与参数，
+# 否则不同人之间的分数不可比。
+model: null            # 例：glm-5.3-flash / deepseek-flash
+model_params:
+  temperature: 0.6
+  # 本地 vLLM 部署的 Qwen3-30B-A3B-Instruct-2507 用 --max-model-len 32768 启动，
+  # 这里必须与之一致，否则 harness 的压缩阈值算错，请求会被服务端 400 拒绝。
+  # 换回 deepseek 等大窗口模型时，请恢复 context_window=128000。
+  max_tokens: 4096
+  context_window: 32768
+  thinking: low
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+notes:
+  - 换模型或改参数时必须重新记录一版基线，不要和历史分数直接比较。
+  - 单题预算以 tasks/<id>/task.yaml 的 budget 为准，本文件只是默认值。

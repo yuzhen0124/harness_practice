@@ -1,0 +1,8 @@
+{
+  "mode": "prod",
+  "timeout": 30,
+  "retries": 2,
+  "log_level": "info",
+  "region": "cn-north",
+  "owner": "team-a"
+}

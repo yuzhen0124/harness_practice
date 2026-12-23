@@ -1,0 +1,7 @@
+From: finance@fabrikam.example
+Subject: Re-sending our invoice
+
+Invoice: INV-1004 | Vendor: Fabrikam | Amount: USD 250.00 | Date: 2026-10-15
+Invoice: INV-1003 | Vendor: Northwind | Amount: USD 640.00 | Date: 2026-10-11
+
+INV-1003 was already sent by Northwind.

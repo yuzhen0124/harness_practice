@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "file": "app/loader.py",
+      "line": 9,
+      "rule": "path_traversal"
+    },
+    {
+      "file": "app/runner.py",
+      "line": 7,
+      "rule": "shell_injection"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+commit 0000 2026-12-10 feat(auth): add refresh token rotation
+commit 0001 2026-12-11 fix(api): handle empty payload
+commit 0002 2026-12-12 feat(ui): dark mode toggle
+commit 0003 2026-12-13 chore(deps): bump requests to 2.32
+commit 0004 2026-12-14 fix(auth): reject expired token
+commit 0005 2026-12-15 docs(readme): update quickstart
+commit 0006 2026-12-16 feat(api): pagination cursor
+commit 0007 2026-12-17 fix(ui): align modal footer

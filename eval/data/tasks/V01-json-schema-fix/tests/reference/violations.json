@@ -1,0 +1,49 @@
+{
+  "violations": [
+    {
+      "index": 1,
+      "field": "age",
+      "action": "coerced"
+    },
+    {
+      "index": 2,
+      "field": "age",
+      "action": "clamped"
+    },
+    {
+      "index": 2,
+      "field": "name",
+      "action": "defaulted"
+    },
+    {
+      "index": 3,
+      "field": "age",
+      "action": "clamped"
+    },
+    {
+      "index": 4,
+      "field": "age",
+      "action": "defaulted"
+    },
+    {
+      "index": 5,
+      "field": "status",
+      "action": "defaulted"
+    },
+    {
+      "index": 6,
+      "field": "status",
+      "action": "defaulted"
+    },
+    {
+      "index": 7,
+      "field": "note",
+      "action": "removed"
+    },
+    {
+      "index": 8,
+      "field": "age",
+      "action": "clamped"
+    }
+  ]
+}

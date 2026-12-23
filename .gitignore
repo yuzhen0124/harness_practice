@@ -1,0 +1,23 @@
+# 密钥与本地配置
+.env
+*.env.local
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 运行产物
+agent-harness/.runs/
+eval/tracetrial-e8/runs*/
+eval/tracetrial-e8/tmp/
+*.log
+
+# Office 临时锁文件
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# 系统文件
+.DS_Store
+Thumbs.db

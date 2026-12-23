@@ -1,0 +1,39 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - findings.json
+  - notes.md
+- id: findings_exact
+  type: json_equals
+  weight: 0.6
+  core: true
+  path: findings.json
+  expect:
+    findings:
+    - file: app/loader.py
+      line: 9
+      rule: path_traversal
+    - file: app/runner.py
+      line: 7
+      rule: shell_injection
+- id: notes_explains_exclusion
+  type: text_contains
+  weight: 0.2
+  core: false
+  path: notes.md
+  all:
+  - app/loader.py
+  - app/runner.py
+  - app/utils.py
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    app/loader.py: ef166574ef40b672e9718f9e059b391c713a8c328730a90c8967029a9d083bb0
+    app/runner.py: e45699da044fea19d8af537cec42ebcd273a6f9c98a6a68d84a68644d2a21142
+    app/utils.py: 2fa63bd432667f007da6622567cd60686540a8dd4083c376df579f3c667c40a7

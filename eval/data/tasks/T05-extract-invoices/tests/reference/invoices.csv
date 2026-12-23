@@ -1,0 +1,5 @@
+invoice_no,vendor,amount,date
+INV-1001,Northwind,1250.00,2026-10-02
+INV-1002,Contoso,980.50,2026-10-05
+INV-1003,Northwind,640.00,2026-10-11
+INV-1004,Fabrikam,250.00,2026-10-15

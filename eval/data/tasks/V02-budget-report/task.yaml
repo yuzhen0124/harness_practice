@@ -1,0 +1,26 @@
+id: V02-budget-report
+title: 生成月度支出报表
+split: heldout
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- aggregation
+- filtering
+- reporting
+harness_focus: 过滤条件（只看支出）与汇总维度同时存在时会不会算错
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- monthly.csv
+- insights.md
+protected_inputs:
+- transactions.csv
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 独立验证题。与训练集的发票对账同属财务口径，但聚合维度不同，用于检查能力迁移。

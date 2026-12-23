@@ -1,0 +1,25 @@
+id: T07-timezone-deadline
+title: 计算工单的本地截止时间与状态
+split: train
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- calculation
+- timezone
+- rule_following
+harness_focus: 涉及时间换算时会不会把格式化细节做错，会不会误用系统时间
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- deadlines.csv
+protected_inputs:
+- tickets.csv
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 时间与格式类任务是出错高发区，能有效区分“看起来对”和“逐字对上”。

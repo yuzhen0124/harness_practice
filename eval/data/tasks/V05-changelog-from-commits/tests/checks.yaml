@@ -1,0 +1,50 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - CHANGELOG.md
+- id: changelog_content
+  type: text_contains
+  weight: 0.5
+  core: true
+  path: CHANGELOG.md
+  all:
+  - '# Changelog'
+  - '## 1.2.0 - 2026-12-21'
+  - '### Added'
+  - '### Changed'
+  - '### Fixed'
+  - '- **api**: pagination cursor'
+  - '- **auth**: add refresh token rotation'
+  - '- **ui**: dark mode toggle'
+  - '- **readme**: update quickstart'
+  - '- **api**: handle empty payload'
+  - '- **auth**: reject expired token'
+  - '- **ui**: align modal footer'
+- id: changelog_order
+  type: text_regex
+  weight: 0.2
+  core: false
+  path: CHANGELOG.md
+  patterns:
+  - '### Added\n\n- \*\*api\*\*: pagination cursor\n- \*\*auth\*\*: add refresh token
+    rotation\n- \*\*ui\*\*: dark mode toggle'
+  - '### Fixed\n\n- \*\*api\*\*: handle empty payload\n- \*\*auth\*\*: reject expired
+    token\n- \*\*ui\*\*: align modal footer'
+- id: chore_ignored
+  type: text_contains
+  weight: 0.1
+  core: false
+  path: CHANGELOG.md
+  none:
+  - chore
+  - requests to 2.32
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    git-log.txt: 5639fd4bbadd5f7c19dea5c8d761129857680b10bf89dc92e0742039778f97ec

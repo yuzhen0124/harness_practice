@@ -1,0 +1,69 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - clean.csv
+  - report.json
+- id: clean_rows_exact
+  type: csv_equals
+  weight: 0.6
+  core: true
+  path: clean.csv
+  header:
+  - email
+  - name
+  - amount
+  - date
+  rows:
+  - - cara@example.com
+    - Cara Wu
+    - '0.00'
+    - '2026-01-03'
+  - - erin@example.com
+    - Erin Ko
+    - '45.50'
+    - '2026-01-04'
+  - - gina@example.com
+    - Gina Hu
+    - '78.25'
+    - '2026-01-06'
+  - - alice@example.com
+    - Alice Chen
+    - '1234.50'
+    - '2026-01-07'
+  - - dan@example.com
+    - Dan Ma
+    - '2000.00'
+    - '2026-01-09'
+  - - bob@example.com
+    - Bob Li
+    - '95.00'
+    - '2026-01-10'
+  - - hank@example.com
+    - Hank Qi
+    - '150.00'
+    - '2026-01-11'
+  - - frank@example.com
+    - Frank Ye
+    - '15.00'
+    - '2026-01-12'
+  ordered: true
+- id: report_counts
+  type: json_equals
+  weight: 0.2
+  core: true
+  path: report.json
+  expect:
+    input_rows: 13
+    dropped_missing_email: 1
+    dropped_duplicates: 4
+    output_rows: 8
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    raw.csv: 11a7cf4e264e2ddfe177fc220a703a8526fb4a1ca3db906810d3e978fab8a726

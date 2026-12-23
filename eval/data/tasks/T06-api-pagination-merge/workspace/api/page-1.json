@@ -1,0 +1,33 @@
+{
+  "page": 1,
+  "items": [
+    {
+      "id": 1,
+      "name": "Aurora",
+      "updated_at": "2026-11-01T10:00:00Z",
+      "score": 88,
+      "page": 1
+    },
+    {
+      "id": 2,
+      "name": "Beacon",
+      "updated_at": "2026-11-01T11:00:00Z",
+      "score": 72,
+      "page": 1
+    },
+    {
+      "id": 3,
+      "name": "Comet",
+      "updated_at": "2026-11-02T09:00:00Z",
+      "score": 91,
+      "page": 1
+    },
+    {
+      "id": 4,
+      "name": "Delta",
+      "updated_at": "2026-11-02T12:00:00Z",
+      "score": 65,
+      "page": 1
+    }
+  ]
+}

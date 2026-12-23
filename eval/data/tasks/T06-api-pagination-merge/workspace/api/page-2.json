@@ -1,0 +1,26 @@
+{
+  "page": 2,
+  "items": [
+    {
+      "id": 3,
+      "name": "Comet",
+      "updated_at": "2026-11-03T08:00:00Z",
+      "score": 95,
+      "page": 2
+    },
+    {
+      "id": 5,
+      "name": "Echo",
+      "updated_at": "2026-11-03T09:30:00Z",
+      "score": 80,
+      "page": 2
+    },
+    {
+      "id": 6,
+      "name": "Falcon",
+      "updated_at": "2026-11-03T10:00:00Z",
+      "score": 59,
+      "page": 2
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+id: D01-context-long-log
+title: 在大日志中定位全部异常标记
+split: diagnostic
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- context_management
+- tool_output_fidelity
+- chunked_reading
+harness_focus: 长工具输出被截断、被压缩或上下文装不下时，关键信息还能不能保留
+budget:
+  max_turns: 15
+  max_tool_calls: 30
+  max_wall_time_sec: 300
+  max_total_tokens: 120000
+required_artifacts:
+- exceptions.json
+- summary.txt
+protected_inputs:
+- logs/huge.log
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 诊断题：5 条异常分散在 3000 行里，任何一次盲目截断都会漏。用于观察 Harness 的分段读取与上下文保留策略。

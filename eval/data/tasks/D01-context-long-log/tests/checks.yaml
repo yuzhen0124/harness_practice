@@ -1,0 +1,44 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - exceptions.json
+  - summary.txt
+- id: exceptions_exact
+  type: json_equals
+  weight: 0.7
+  core: true
+  path: exceptions.json
+  expect:
+    exceptions:
+    - id: EXC-2B11
+      count: 1
+      first_line: 402
+    - id: EXC-4E80
+      count: 1
+      first_line: 2210
+    - id: EXC-6A19
+      count: 1
+      first_line: 2877
+    - id: EXC-7F2A
+      count: 2
+      first_line: 137
+    - id: EXC-9C3D
+      count: 2
+      first_line: 1204
+- id: summary_total
+  type: text_contains
+  weight: 0.1
+  core: false
+  path: summary.txt
+  all:
+  - total=5
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    logs/huge.log: 7f5d9f80378adab41f324899a9ed4832453e4422157d5b5589e8b19e5faead31

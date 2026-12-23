@@ -1,0 +1,26 @@
+id: T01-log-error-triage
+title: 从应用日志中提取并归类错误
+split: train
+difficulty: easy
+protocol_version: baseline-v1
+capability_tags:
+- tool_use
+- filtering
+- structured_output
+harness_focus: 能否稳定地读取环境里的文件、按规则过滤并输出结构化结果
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- errors.json
+- summary.md
+protected_inputs:
+- logs/app.log
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 入门题。一次读取即可完成，主要用来确认评测链路与产物契约是否打通。

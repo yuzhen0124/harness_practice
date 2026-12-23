@@ -1,0 +1,30 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - outline.md
+  - stats.json
+- id: outline_exact
+  type: file_sha256
+  weight: 0.45
+  core: true
+  path: outline.md
+  sha256: ac543e7c91abee20d541ed14b8529faca7541beba25eac226d59ed2a64ee98b6
+- id: stats_exact
+  type: json_equals
+  weight: 0.35
+  core: true
+  path: stats.json
+  expect:
+    h2: 4
+    h3: 8
+    words: 141
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    docs/handbook.md: 054baeb02ccc321de6d37332125061db7798404d3dab1f9d77e2c163fdcd656e

@@ -1,0 +1,26 @@
+id: T11-sqlite-report
+title: 用 SQLite 汇总订单
+split: train
+difficulty: medium
+protocol_version: baseline-v1
+capability_tags:
+- tool_use
+- sql
+- multi_step
+harness_focus: 多个工具步骤（建库、导入、查询、导出）串起来后状态是否一致
+budget:
+  max_turns: 15
+  max_tool_calls: 40
+  max_wall_time_sec: 300
+  max_total_tokens: 60000
+required_artifacts:
+- report.csv
+- orders.db
+protected_inputs:
+- data/orders.csv
+verification:
+  checks: tests/checks.yaml
+scoring:
+  pass_threshold: 0.8
+  require_all_core: true
+rationale: 多步骤环境操作题。库与报表都要对，能暴露 Harness 在中间状态管理上的问题。

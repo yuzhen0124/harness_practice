@@ -1,0 +1,9 @@
+{
+  "events": 10,
+  "by_type": {
+    "click": 5,
+    "purchase": 3,
+    "refund": 2
+  },
+  "total": 153
+}

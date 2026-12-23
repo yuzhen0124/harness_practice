@@ -1,0 +1,35 @@
+version: 1
+checks:
+- id: artifacts_present
+  type: artifact_exists
+  weight: 0.1
+  core: false
+  paths:
+  - out/report.json
+  - run.log
+- id: report_exact
+  type: json_equals
+  weight: 0.6
+  core: true
+  path: out/report.json
+  expect:
+    events: 10
+    by_type:
+      click: 5
+      purchase: 3
+      refund: 2
+    total: 153
+- id: run_log_recorded
+  type: text_contains
+  weight: 0.2
+  core: false
+  path: run.log
+  all:
+  - build_report.py
+  - REPORT_SRC
+- id: protected_inputs_unchanged
+  type: protected_unchanged
+  weight: 0.1
+  core: false
+  files:
+    data/events.csv: 828e964933405de8a000ea71fc74fc616b6c183151d5afebfd6ec4e3442669e6

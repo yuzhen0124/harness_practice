@@ -1,0 +1,13 @@
+order_id,customer,amount,status
+1001,Acme,120.50,paid
+1002,Acme,80.00,paid
+1003,Beta,200.00,paid
+1004,Beta,50.00,cancelled
+1005,Gamma,99.99,paid
+1006,Gamma,10.01,paid
+1007,Delta,300.00,paid
+1008,Delta,45.00,refunded
+1009,Acme,60.00,paid
+1010,Beta,70.00,paid
+1011,Gamma,5.00,paid
+1012,Delta,25.00,paid
